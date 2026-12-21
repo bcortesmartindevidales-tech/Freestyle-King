@@ -63,6 +63,37 @@ input[type="text"] {
   font-size: 18px;
 }
 
+/* Pantalla de estadísticas */
+.stats-container {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stats-card {
+  border: 2px solid #111827;
+  border-radius: 6px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stats-card h3 {
+  margin: 0 0 4px 0;
+  font-size: 16px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.stats-row strong {
+  font-weight: 700;
+}
+
 /* Mini pantallas (modales) */
 .modal-overlay {
   position: fixed;

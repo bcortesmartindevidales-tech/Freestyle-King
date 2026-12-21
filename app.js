@@ -7,6 +7,7 @@ let nextQuestionTimeout = null;
 
 const FEEDBACK_DELAY_MS = 1200;
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
+const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
 
 const CATEGORY_LABELS = {
   campeon_subcampeon: "Campeón/Subcampeón",
@@ -25,6 +26,7 @@ const DIFFICULTY_LABELS = {
 const screens = {
   onboarding: document.getElementById("screen-onboarding"),
   home: document.getElementById("screen-home"),
+  stats: document.getElementById("screen-stats"),
   settings: document.getElementById("screen-settings"),
   setup: document.getElementById("screen-setup"),
   game: document.getElementById("screen-game"),
@@ -38,6 +40,7 @@ const catInputs = document.querySelectorAll('#fieldset-categories input[type="ch
 
 // Elementos de usuario y configuración
 const homeUsernameEl = document.getElementById("home-username");
+const statsContentEl = document.getElementById("stats-content");
 const inputInitialUsername = document.getElementById("input-initial-username");
 const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-username");
 
@@ -49,6 +52,141 @@ const btnConfirmChangeName = document.getElementById("btn-confirm-change-name");
 const modalDeleteAccount = document.getElementById("modal-delete-account");
 const btnCancelDeleteAccount = document.getElementById("btn-cancel-delete-account");
 const btnConfirmDeleteAccount = document.getElementById("btn-confirm-delete-account");
+
+function createEmptyStats() {
+  const byDifficulty = {};
+  Object.keys(DIFFICULTY_LABELS).forEach(k => {
+    byDifficulty[k] = { total: 0, correct: 0 };
+  });
+
+  const byCategory = {};
+  Object.keys(CATEGORY_LABELS).forEach(k => {
+    byCategory[k] = { total: 0, correct: 0 };
+  });
+
+  return {
+    total: 0,
+    correct: 0,
+    byDifficulty,
+    byCategory,
+  };
+}
+
+function loadStats() {
+  const base = createEmptyStats();
+  try {
+    const raw = localStorage.getItem(STATS_STORAGE_KEY);
+    if (!raw) return base;
+    const parsed = JSON.parse(raw);
+
+    base.total = Number(parsed?.total) || 0;
+    base.correct = Number(parsed?.correct) || 0;
+
+    Object.keys(DIFFICULTY_LABELS).forEach(k => {
+      base.byDifficulty[k] = {
+        total: Number(parsed?.byDifficulty?.[k]?.total) || 0,
+        correct: Number(parsed?.byDifficulty?.[k]?.correct) || 0,
+      };
+    });
+
+    Object.keys(CATEGORY_LABELS).forEach(k => {
+      base.byCategory[k] = {
+        total: Number(parsed?.byCategory?.[k]?.total) || 0,
+        correct: Number(parsed?.byCategory?.[k]?.correct) || 0,
+      };
+    });
+
+    return base;
+  } catch {
+    return base;
+  }
+}
+
+function saveStats(stats) {
+  localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
+}
+
+function recordAnswer(normDiff, normCat, isCorrect) {
+  const stats = loadStats();
+  stats.total += 1;
+  if (isCorrect) stats.correct += 1;
+
+  if (stats.byDifficulty[normDiff]) {
+    stats.byDifficulty[normDiff].total += 1;
+    if (isCorrect) stats.byDifficulty[normDiff].correct += 1;
+  }
+
+  if (stats.byCategory[normCat]) {
+    stats.byCategory[normCat].total += 1;
+    if (isCorrect) stats.byCategory[normCat].correct += 1;
+  }
+
+  saveStats(stats);
+}
+
+function formatPercent(correct, total) {
+  if (!total) return "0.0%";
+  return `${((correct / total) * 100).toFixed(1)}%`;
+}
+
+function createStatsCard(title, total, correct, extraClass = "") {
+  const card = document.createElement("div");
+  card.className = "stats-card";
+
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  if (extraClass) heading.classList.add(extraClass);
+  card.appendChild(heading);
+
+  const rows = [
+    ["Respuestas totales:", String(total)],
+    ["Respuestas correctas:", String(correct)],
+    ["Porcentaje de acierto:", formatPercent(correct, total)],
+  ];
+
+  rows.forEach(([label, value]) => {
+    const row = document.createElement("div");
+    row.className = "stats-row";
+
+    const labelSpan = document.createElement("span");
+    labelSpan.textContent = label;
+
+    const valStrong = document.createElement("strong");
+    valStrong.textContent = value;
+
+    row.appendChild(labelSpan);
+    row.appendChild(valStrong);
+    card.appendChild(row);
+  });
+
+  return card;
+}
+
+function renderStats() {
+  const stats = loadStats();
+  statsContentEl.innerHTML = "";
+
+  // Global
+  statsContentEl.appendChild(
+    createStatsCard("Total acumulado", stats.total, stats.correct)
+  );
+
+  // Por dificultad
+  Object.entries(DIFFICULTY_LABELS).forEach(([key, label]) => {
+    const data = stats.byDifficulty[key] || { total: 0, correct: 0 };
+    statsContentEl.appendChild(
+      createStatsCard(`Dificultad: ${label}`, data.total, data.correct, `diff-${key}`)
+    );
+  });
+
+  // Por categoría
+  Object.entries(CATEGORY_LABELS).forEach(([key, label]) => {
+    const data = stats.byCategory[key] || { total: 0, correct: 0 };
+    statsContentEl.appendChild(
+      createStatsCard(`Categoría: ${label}`, data.total, data.correct)
+    );
+  });
+}
 
 function getSavedUsername() {
   try {
@@ -65,6 +203,7 @@ function saveUsername(name) {
 
 function deleteAccountData() {
   localStorage.removeItem(USERNAME_STORAGE_KEY);
+  localStorage.removeItem(STATS_STORAGE_KEY);
   updateUsernameUI();
 }
 
@@ -104,6 +243,10 @@ function showScreen(name) {
     selectedCount = null;
     countButtons.forEach(b => b.classList.remove("active"));
     validateSetup();
+  }
+
+  if (name === "stats") {
+    renderStats();
   }
 }
 
@@ -154,6 +297,8 @@ btnConfirmInitialUsername.onclick = () => {
 
 // Navegación principal
 document.getElementById("btn-go-setup").onclick = () => showScreen("setup");
+document.getElementById("btn-go-stats").onclick = () => showScreen("stats");
+document.getElementById("btn-stats-back").onclick = () => showScreen("home");
 document.getElementById("btn-go-settings").onclick = () => showScreen("settings");
 document.getElementById("btn-settings-back").onclick = () => showScreen("home");
 document.getElementById("btn-back-home").onclick = () => showScreen("home");
@@ -282,7 +427,10 @@ function renderQuestion() {
       optionButtons.forEach(b => { b.disabled = true; });
 
       const correctIndex = Number(q.answer);
-      if (i === correctIndex) {
+      const isCorrect = i === correctIndex;
+      recordAnswer(normDiff, normCat, isCorrect);
+
+      if (isCorrect) {
         correctCount++;
         btn.classList.add("is-correct");
       } else {
