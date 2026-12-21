@@ -76,7 +76,7 @@
     </fieldset>
 
     <button id="btn-start">Iniciar partida</button>
-    <button id="btn-back-home" type="button">Volver</button>
+    <button id="btn-back-home" type="button">Atrás</button>
   </section>
 
   <section id="screen-game" class="screen hidden">
@@ -87,6 +87,9 @@
       <span id="q-category">Categoría</span>
     </div>
     <h2 id="q-text">Pregunta de prueba</h2>
+    <div class="timer-row">
+      <span id="q-timer" class="q-timer">20</span>
+    </div>
     <div id="q-options"></div>
     <button id="btn-quit" type="button">Salir</button>
   </section>
@@ -122,6 +125,7 @@
   <div id="modal-delete-account" class="modal-overlay hidden">
     <div class="modal-box">
       <h3>¿Estás seguro de que quieres borrar tu cuenta?</h3>
+      <p class="modal-description">Si borras tu cuenta, este proceso será irreversible y perderás todo tu progreso.</p>
       <div class="modal-actions">
         <button id="btn-cancel-delete-account" type="button">Atrás</button>
         <button id="btn-confirm-delete-account" type="button" class="btn-danger">Confirmar</button>

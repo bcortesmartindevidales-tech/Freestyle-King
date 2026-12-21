@@ -124,6 +124,12 @@ input[type="text"] {
   font-size: 18px;
 }
 
+.modal-description {
+  margin: 0;
+  font-size: 14px;
+  color: #374151;
+}
+
 .modal-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -179,6 +185,22 @@ button:disabled {
 
 .diff-dificil {
   color: #ff0000;
+}
+
+/* Contador debajo del título de la pregunta */
+.timer-row {
+  display: flex;
+  justify-content: flex-end;
+  min-height: 24px;
+}
+
+.q-timer {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.q-timer.time-up {
+  color: #dc2626;
 }
 
 #q-options {

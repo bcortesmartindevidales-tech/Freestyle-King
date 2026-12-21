@@ -4,10 +4,17 @@ let index = 0;
 let correctCount = 0;
 let selectedCount = null;
 let nextQuestionTimeout = null;
+let questionTimerInterval = null;
 
 const FEEDBACK_DELAY_MS = 1200;
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
+
+const DIFFICULTY_TIME_LIMITS = {
+  facil: 20,
+  medio: 25,
+  dificil: 30,
+};
 
 const CATEGORY_LABELS = {
   campeon_subcampeon: "Campeón/Subcampeón",
@@ -38,9 +45,10 @@ const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
 const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
 
-// Elementos de usuario y configuración
+// Elementos de usuario, configuración y juego
 const homeUsernameEl = document.getElementById("home-username");
 const statsContentEl = document.getElementById("stats-content");
+const qTimerEl = document.getElementById("q-timer");
 const inputInitialUsername = document.getElementById("input-initial-username");
 const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-username");
 
@@ -233,8 +241,16 @@ function clearNextTimer() {
   }
 }
 
+function clearQuestionTimer() {
+  if (questionTimerInterval !== null) {
+    clearInterval(questionTimerInterval);
+    questionTimerInterval = null;
+  }
+}
+
 function showScreen(name) {
   clearNextTimer();
+  clearQuestionTimer();
   closeModals();
   Object.values(screens).forEach(el => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
@@ -396,6 +412,8 @@ startBtn.onclick = () => {
 
 function renderQuestion() {
   clearNextTimer();
+  clearQuestionTimer();
+
   const q = sessionQuestions[index];
   if (!q) { showResults(); return; }
 
@@ -418,15 +436,27 @@ function renderQuestion() {
   box.innerHTML = "";
 
   const optionButtons = [];
+  const correctIndex = Number(q.answer);
+  let questionResolved = false;
+
+  const scheduleNextQuestion = () => {
+    nextQuestionTimeout = setTimeout(() => {
+      index++;
+      if (index < sessionQuestions.length) renderQuestion();
+      else showResults();
+    }, FEEDBACK_DELAY_MS);
+  };
 
   q.options.forEach((opt, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.textContent = opt;
     btn.onclick = () => {
+      if (questionResolved) return;
+      questionResolved = true;
+      clearQuestionTimer();
       optionButtons.forEach(b => { b.disabled = true; });
 
-      const correctIndex = Number(q.answer);
       const isCorrect = i === correctIndex;
       recordAnswer(normDiff, normCat, isCorrect);
 
@@ -440,15 +470,44 @@ function renderQuestion() {
         }
       }
 
-      nextQuestionTimeout = setTimeout(() => {
-        index++;
-        if (index < sessionQuestions.length) renderQuestion();
-        else showResults();
-      }, FEEDBACK_DELAY_MS);
+      scheduleNextQuestion();
     };
     optionButtons.push(btn);
     box.appendChild(btn);
   });
+
+  // Temporizador por dificultad
+  let timeLeft = DIFFICULTY_TIME_LIMITS[normDiff] || 20;
+  qTimerEl.classList.remove("time-up");
+  qTimerEl.textContent = String(timeLeft);
+
+  questionTimerInterval = setInterval(() => {
+    if (questionResolved) {
+      clearQuestionTimer();
+      return;
+    }
+
+    timeLeft -= 1;
+
+    if (timeLeft <= 0) {
+      questionResolved = true;
+      clearQuestionTimer();
+      optionButtons.forEach(b => { b.disabled = true; });
+
+      qTimerEl.textContent = "¡Se acabó el tiempo!";
+      qTimerEl.classList.add("time-up");
+
+      if (optionButtons[correctIndex]) {
+        optionButtons[correctIndex].classList.add("is-correct");
+      }
+
+      recordAnswer(normDiff, normCat, false);
+      scheduleNextQuestion();
+      return;
+    }
+
+    qTimerEl.textContent = String(timeLeft);
+  }, 1000);
 }
 
 // Estado inicial al abrir la app
