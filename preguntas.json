@@ -61,7 +61,55 @@
       "Aczino, incluso el peor de ellos te da mil vueltas"
     ],
     "answer": 0
-  },  {
+  }, {
+    "id": 11,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS España 2020, Sweet Pain le dijo a Bnet: 'Esto para mí es más que una batalla a sangre, es un plato de carne lo que he venido a jugarme, _'",
+    "options": [
+      "de victoria tengo sed, pero de revancha hambre",
+      "y en esta tarima tú me hueles a fiambre",
+      "y aunque quiero que comas, yo también tengo hambre",
+      "y te saco ventaja porque sé lo que es el hambre"
+    ],
+    "answer": 3
+  }, {
+    "id": 12,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS Argentina 2018, Cacha le dijo a Wos: 'Yo soy un Kodigo y con eso estoy contento, _'",
+    "options": [
+      "porque me odian todos, pero no niegan que tengo talento",
+      "porque jamás habrá quien iguale mi doble tempo",
+      "porque solo con dos rimas me he llevado el evento",
+      "porque cuando rapeo siento que se para el tiempo"
+    ],
+    "answer": 0
+  }, {
+    "id": 21,
+    "category": "completar_rima",
+    "difficulty": "dificil",
+    "question": "En FMS España 2022, Chuty le dijo a Mr Ego: 'A tu lado se desmayan los niños de primaria, haces que se marchiten las flores del área, _'",
+    "options": [
+      "hasta que huye de él hasta su novia imaginaria",
+      "y por tu culpa reportan rebrotes de malaria",
+      "y que los pájaros se vayan en dirección contraria",
+      "y luego no se explica su vida tan solitaria"
+    ],
+    "answer": 2
+  },   {
+    "id": 22,
+    "category": "completar_rima",
+    "difficulty": "dificil",
+    "question": "En FMS Argentina 2018, Klan le dijo a Replik: 'Te voy a dar un consejo: _'",
+    "options": [
+      "menos Instagram, menos selfie, menos espejo",
+      "menos fiesta, más punchlines, más recursos complejos",
+      "hablá menos y escuchá más a tus viejos",
+      "no malgastes tu talento pensando que es añejo"
+    ],
+    "answer": 0
+  }, {
     "id": 26,
     "category": "campeon_subcampeon",
     "difficulty": "facil",
@@ -410,6 +458,30 @@
     ],
     "answer": 0
   }, {
+    "id": 55,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿A quién le dijo Valles-T que iba a 'enseñarles de doble tempo' en la God Level 3v3 de 2019?'",
+    "options": [
+      "Aczino, Rapder y RC",
+      "Chuty, Skone yForce",
+      "Teorema, Nitro y Kaiser",
+      "Papo, Wos y Trueno"
+    ],
+    "answer": 3
+  }, {
+    "id": 56,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿En qué competencia se hizo famoso el recurso del '¿Nos van a ganar?'",
+    "options": [
+      "God Level 3v3",
+      "FMS Perú",
+      "RB Inter",
+      "FMS Inter"
+    ],
+    "answer": 3
+  }, {
     "id": 76,
     "category": "quien_lo_hizo",
     "difficulty": "facil",
@@ -469,7 +541,31 @@
       "Larrix"
     ],
     "answer": 0
-  },{
+  }, {
+    "id": 87,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quiénes se dieron un apasionado beso en mitad de una batalla?",
+    "options": [
+      "Azuky y Nota Roja",
+      "Chuty y Nerea",
+      "Blon y Arkano",
+      "Jony Beltrán y Dalia"
+    ],
+    "answer": 2
+  }, {
+    "id": 88,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién hizo un easy mode sin usar ni una sola palabra para perder a propósito?",
+    "options": [
+      "Blon",
+      "RC",
+      "Kaiser",
+      "Dtoke"
+    ],
+    "answer": 3
+  }, {
     "id": 101,
     "category": "curiosidades",
     "difficulty": "facil",
@@ -565,6 +661,18 @@
       "Porque es su manager"
     ],
     "answer": 2
+  }, {
+    "id": 113,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Por qué Stigma tuvo un gran enfado contra Dtoke en las semifinales de RB Inter en 2013?",
+    "options": [
+      "Porque le atacó con rimas personales",
+      "Porque dejó el micrófono en el suelo",
+      "Porque le acusó de tener conversaciones con menores",
+      "Porque le empujó en mitad de la batalla"
+    ],
+    "answer": 1
   }, {
     "id": 116,
     "category": "curiosidades",
