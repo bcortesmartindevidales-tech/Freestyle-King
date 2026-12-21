@@ -22,32 +22,39 @@ button {
 }
 
 .game-header {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
   align-items: center;
-  gap: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .diff-badge {
-  justify-self: center;
-  margin-right: 190px; /* Desplaza hacia el índice 1/10 */
+  margin-left: 3ch; /* ~3 espacios a la derecha de 1/10 */
   font-weight: 700;
+  flex-shrink: 0;
+}
+
+.header-spacer {
+  flex: 1 1 auto;
+  min-width: 12px;
+}
+
+#q-category {
+  margin-left: auto;
+  text-align: right;
+  flex-shrink: 0;
 }
 
 .diff-facil {
   color: #16a34a;
-  margin-right: 190px;
 }
 
 .diff-medio {
   color: #ea580c;
-  margin-right: 190px;
 }
 
 .diff-dificil {
   color: #ff0000;
-  margin-right: 190px;
 }
 
 #q-options {

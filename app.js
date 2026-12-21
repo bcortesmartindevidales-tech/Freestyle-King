@@ -30,8 +30,8 @@ const screens = {
 
 const countButtons = document.querySelectorAll(".count-btn");
 const startBtn = document.getElementById("btn-start");
-const diffInputs = document.querySelectorAll('input[name="diff"]');
-const catInputs = document.querySelectorAll('#screen-setup input[type="checkbox"]');
+const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
+const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
 
 function normalizeText(value) {
   return String(value || "")
@@ -62,7 +62,7 @@ function showScreen(name) {
 }
 
 function validateSetup() {
-  const hasDiff = Boolean(document.querySelector('input[name="diff"]:checked'));
+  const hasDiff = [...diffInputs].some(cb => cb.checked);
   const hasCategory = [...catInputs].some(cb => cb.checked);
   const hasCount = selectedCount !== null;
 
@@ -117,7 +117,10 @@ catInputs.forEach(input => {
 startBtn.onclick = () => {
   if (startBtn.disabled) return;
 
-  const diff = document.querySelector('input[name="diff"]:checked').value;
+  const diffs = [...diffInputs]
+    .filter(cb => cb.checked)
+    .map(cb => normalizeText(cb.value));
+
   const cats = [...catInputs]
     .filter(cb => cb.checked)
     .map(cb => normalizeText(cb.value));
@@ -125,9 +128,7 @@ startBtn.onclick = () => {
   let pool = allQuestions.filter(q => {
     const qCat = normalizeText(q.category);
     const qDiff = normalizeText(q.difficulty);
-    const matchCat = cats.includes(qCat);
-    const matchDiff = diff === "todo" || qDiff === diff;
-    return matchCat && matchDiff;
+    return cats.includes(qCat) && diffs.includes(qDiff);
   });
 
   if (pool.length === 0) {

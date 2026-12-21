@@ -17,15 +17,14 @@
   <section id="screen-setup" class="screen hidden">
     <h2>Nueva partida</h2>
 
-    <fieldset>
+    <fieldset id="fieldset-difficulty">
       <legend>Dificultad</legend>
-      <label><input type="radio" name="diff" value="facil" checked /> Fácil</label>
-      <label><input type="radio" name="diff" value="medio" /> Medio</label>
-      <label><input type="radio" name="diff" value="dificil" /> Difícil</label>
-      <label><input type="radio" name="diff" value="todo" /> Todo</label>
+      <label><input type="checkbox" value="facil" checked /> Fácil</label>
+      <label><input type="checkbox" value="medio" checked /> Medio</label>
+      <label><input type="checkbox" value="dificil" checked /> Difícil</label>
     </fieldset>
 
-    <fieldset>
+    <fieldset id="fieldset-categories">
       <legend>Categorías</legend>
       <label><input type="checkbox" value="campeon_subcampeon" checked /> Campeón/Subcampeón</label>
       <label><input type="checkbox" value="completar_rima" checked /> Completar la rima</label>
@@ -50,6 +49,7 @@
     <div class="game-header">
       <span id="progress">1/5</span>
       <span id="q-difficulty" class="diff-badge">Fácil</span>
+      <span class="header-spacer" aria-hidden="true"></span>
       <span id="q-category">Categoría</span>
     </div>
     <h2 id="q-text">Pregunta de prueba</h2>
