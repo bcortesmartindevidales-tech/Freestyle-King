@@ -6,6 +6,7 @@ let selectedCount = null;
 let nextQuestionTimeout = null;
 
 const FEEDBACK_DELAY_MS = 1200;
+const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 
 const CATEGORY_LABELS = {
   campeon_subcampeon: "Campeón/Subcampeón",
@@ -22,7 +23,9 @@ const DIFFICULTY_LABELS = {
 };
 
 const screens = {
+  onboarding: document.getElementById("screen-onboarding"),
   home: document.getElementById("screen-home"),
+  settings: document.getElementById("screen-settings"),
   setup: document.getElementById("screen-setup"),
   game: document.getElementById("screen-game"),
   results: document.getElementById("screen-results"),
@@ -32,6 +35,48 @@ const countButtons = document.querySelectorAll(".count-btn");
 const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
 const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
+
+// Elementos de usuario y configuración
+const homeUsernameEl = document.getElementById("home-username");
+const inputInitialUsername = document.getElementById("input-initial-username");
+const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-username");
+
+const modalChangeName = document.getElementById("modal-change-name");
+const inputNewUsername = document.getElementById("input-new-username");
+const btnCancelChangeName = document.getElementById("btn-cancel-change-name");
+const btnConfirmChangeName = document.getElementById("btn-confirm-change-name");
+
+const modalDeleteAccount = document.getElementById("modal-delete-account");
+const btnCancelDeleteAccount = document.getElementById("btn-cancel-delete-account");
+const btnConfirmDeleteAccount = document.getElementById("btn-confirm-delete-account");
+
+function getSavedUsername() {
+  try {
+    return (localStorage.getItem(USERNAME_STORAGE_KEY) || "").trim();
+  } catch {
+    return "";
+  }
+}
+
+function saveUsername(name) {
+  localStorage.setItem(USERNAME_STORAGE_KEY, name.trim());
+  updateUsernameUI();
+}
+
+function deleteAccountData() {
+  localStorage.removeItem(USERNAME_STORAGE_KEY);
+  updateUsernameUI();
+}
+
+function updateUsernameUI() {
+  const username = getSavedUsername();
+  homeUsernameEl.textContent = username;
+}
+
+function closeModals() {
+  modalChangeName.classList.add("hidden");
+  modalDeleteAccount.classList.add("hidden");
+}
 
 function normalizeText(value) {
   return String(value || "")
@@ -51,6 +96,7 @@ function clearNextTimer() {
 
 function showScreen(name) {
   clearNextTimer();
+  closeModals();
   Object.values(screens).forEach(el => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
 
@@ -92,11 +138,68 @@ fetch("preguntas.json")
   .then(data => { allQuestions = data; })
   .catch(() => { allQuestions = []; });
 
+// Onboarding (primera vez)
+inputInitialUsername.addEventListener("input", () => {
+  btnConfirmInitialUsername.disabled = inputInitialUsername.value.trim().length === 0;
+});
+
+btnConfirmInitialUsername.onclick = () => {
+  const name = inputInitialUsername.value.trim();
+  if (!name) return;
+  saveUsername(name);
+  inputInitialUsername.value = "";
+  btnConfirmInitialUsername.disabled = true;
+  showScreen("home");
+};
+
+// Navegación principal
 document.getElementById("btn-go-setup").onclick = () => showScreen("setup");
+document.getElementById("btn-go-settings").onclick = () => showScreen("settings");
+document.getElementById("btn-settings-back").onclick = () => showScreen("home");
 document.getElementById("btn-back-home").onclick = () => showScreen("home");
 document.getElementById("btn-quit").onclick = () => showScreen("home");
 document.getElementById("btn-results-home").onclick = () => showScreen("home");
 
+// Configuración: Cambiar nombre de usuario
+document.getElementById("btn-open-change-name").onclick = () => {
+  inputNewUsername.value = "";
+  btnConfirmChangeName.disabled = true;
+  modalChangeName.classList.remove("hidden");
+  inputNewUsername.focus();
+};
+
+inputNewUsername.addEventListener("input", () => {
+  btnConfirmChangeName.disabled = inputNewUsername.value.trim().length === 0;
+});
+
+btnCancelChangeName.onclick = () => {
+  modalChangeName.classList.add("hidden");
+};
+
+btnConfirmChangeName.onclick = () => {
+  const newName = inputNewUsername.value.trim();
+  if (!newName) return;
+  saveUsername(newName);
+  modalChangeName.classList.add("hidden");
+};
+
+// Configuración: Borrar cuenta
+document.getElementById("btn-open-delete-account").onclick = () => {
+  modalDeleteAccount.classList.remove("hidden");
+};
+
+btnCancelDeleteAccount.onclick = () => {
+  modalDeleteAccount.classList.add("hidden");
+};
+
+btnConfirmDeleteAccount.onclick = () => {
+  deleteAccountData();
+  inputInitialUsername.value = "";
+  btnConfirmInitialUsername.disabled = true;
+  showScreen("onboarding");
+};
+
+// Setup y juego
 countButtons.forEach(btn => {
   btn.onclick = () => {
     countButtons.forEach(b => b.classList.remove("active"));
@@ -200,5 +303,11 @@ function renderQuestion() {
   });
 }
 
-// Estado inicial por si se abre directamente en setup
+// Estado inicial al abrir la app
 validateSetup();
+updateUsernameUI();
+if (getSavedUsername()) {
+  showScreen("home");
+} else {
+  showScreen("onboarding");
+}

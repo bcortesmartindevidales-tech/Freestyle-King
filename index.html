@@ -7,11 +7,38 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <section id="screen-home" class="screen">
+  <!-- Pantalla inicial (solo primera vez o tras borrar cuenta) -->
+  <section id="screen-onboarding" class="screen hidden">
     <h1>Freestyle King</h1>
+    <div class="card">
+      <h2>Introduce tu nombre de usuario</h2>
+      <input
+        id="input-initial-username"
+        type="text"
+        placeholder="Tu nombre..."
+        maxlength="24"
+        autocomplete="off"
+      />
+      <button id="btn-confirm-initial-username" type="button" disabled>Confirmar</button>
+    </div>
+  </section>
+
+  <section id="screen-home" class="screen hidden">
+    <div class="home-header">
+      <h1>Freestyle King</h1>
+      <span id="home-username" class="username-badge"></span>
+    </div>
     <button id="btn-go-setup">Partida</button>
     <button disabled>1v1 (pronto)</button>
     <button disabled>En biblioteca (pronto)</button>
+    <button id="btn-go-settings" type="button">Configuración</button>
+  </section>
+
+  <section id="screen-settings" class="screen hidden">
+    <h2>Configuración</h2>
+    <button id="btn-open-change-name" type="button">Cambiar nombre de usuario</button>
+    <button id="btn-open-delete-account" type="button" class="btn-danger">Borrar cuenta</button>
+    <button id="btn-settings-back" type="button">Atrás</button>
   </section>
 
   <section id="screen-setup" class="screen hidden">
@@ -65,6 +92,35 @@
     </div>
     <button id="btn-results-home" type="button">Volver al inicio</button>
   </section>
+
+  <!-- Mini pantalla: Cambiar nombre de usuario -->
+  <div id="modal-change-name" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>Cambiar nombre de usuario</h3>
+      <input
+        id="input-new-username"
+        type="text"
+        placeholder="Nuevo nombre..."
+        maxlength="24"
+        autocomplete="off"
+      />
+      <div class="modal-actions">
+        <button id="btn-cancel-change-name" type="button">Atrás</button>
+        <button id="btn-confirm-change-name" type="button" disabled>Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mini pantalla: Verificación para borrar cuenta -->
+  <div id="modal-delete-account" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3>¿Estás seguro de que quieres borrar tu cuenta?</h3>
+      <div class="modal-actions">
+        <button id="btn-cancel-delete-account" type="button">Atrás</button>
+        <button id="btn-confirm-delete-account" type="button" class="btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
 
   <script src="app.js"></script>
 </body>
