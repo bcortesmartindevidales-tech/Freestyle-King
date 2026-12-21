@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Freestyle King</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <section id="screen-home" class="screen">
+    <h1>Freestyle King</h1>
+    <button id="btn-go-setup">Partida</button>
+    <button disabled>1v1 (pronto)</button>
+    <button disabled>En biblioteca (pronto)</button>
+  </section>
+
+  <section id="screen-setup" class="screen hidden">
+    <h2>Nueva partida</h2>
+
+    <fieldset>
+      <legend>Dificultad</legend>
+      <label><input type="radio" name="diff" value="facil" checked /> Fácil</label>
+      <label><input type="radio" name="diff" value="medio" /> Medio</label>
+      <label><input type="radio" name="diff" value="dificil" /> Difícil</label>
+      <label><input type="radio" name="diff" value="todo" /> Todo</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Categorías</legend>
+      <label><input type="checkbox" value="campeon_subcampeon" checked /> Campeón/Subcampeón</label>
+      <label><input type="checkbox" value="completar_rima" checked /> Completar la rima</label>
+      <label><input type="checkbox" value="quien_lo_dijo" checked /> ¿Quién lo dijo?</label>
+      <label><input type="checkbox" value="quien_lo_hizo" checked /> ¿Quién lo hizo?</label>
+      <label><input type="checkbox" value="curiosidades" checked /> Curiosidades</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preguntas</legend>
+      <button type="button" class="count-btn" data-count="5">5</button>
+      <button type="button" class="count-btn" data-count="10">10</button>
+      <button type="button" class="count-btn" data-count="25">25</button>
+      <button type="button" class="count-btn" data-count="50">50</button>
+    </fieldset>
+
+    <button id="btn-start">Iniciar partida</button>
+    <button id="btn-back-home" type="button">Volver</button>
+  </section>
+
+  <section id="screen-game" class="screen hidden">
+    <div class="game-header">
+      <span id="progress">1/5</span>
+      <span id="q-difficulty" class="diff-badge">Fácil</span>
+      <span id="q-category">Categoría</span>
+    </div>
+    <h2 id="q-text">Pregunta de prueba</h2>
+    <div id="q-options"></div>
+    <button id="btn-quit" type="button">Salir</button>
+  </section>
+
+  <section id="screen-results" class="screen hidden">
+    <h2>Resultados</h2>
+    <div class="results-box">
+      <p id="result-message">¡Bien hecho!</p>
+      <p id="result-score">Respuestas correctas: 0/0</p>
+    </div>
+    <button id="btn-results-home" type="button">Volver al inicio</button>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

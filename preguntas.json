@@ -1,0 +1,581 @@
+[
+  {
+    "id": 1,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la final de la RB Inter 2018, Wos le dijo a Aczino: 'Gane o pierda esta gente se va llena de orgullo, _'",
+    "options": [
+      "esa es la diferencia entre mi país y el tuyo",
+      "esa es la diferencia entre mi equipo y el tuyo",
+      "esa es la diferencia entre mis huevos y los tuyos",
+      "esa es la diferencia entre yo y este capullo"
+    ],
+    "answer": 0
+  },
+  {
+    "id": 2,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En octavos de la FMS Inter 2019, Errecé le dice a Aczino: 'Idiota, yo soy la gota que ha colmado el vaso, _'",
+    "options": [
+      "yo soy para el free lo que es para el arte Pablo Picasso",
+      "el Aczino pa' la carcel, pues soy yo el que lleva el caso",
+      "un asesino no da miedo si se viste de payaso",
+      "aunque seas Aczino, ni los detectives quieren seguir tus pasos"
+    ],
+    "answer": 2
+  },
+  {
+    "id": 3,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la final de la RB Inter 2019, Bnet le dice a Valles-T: 'No te lo digo yo, te lo dice mi ovacion, _'",
+    "options": [
+      "que por mucho que lo intentes, siempre serás un segundón",
+      "que venía a divertirme y me fui con el cinturón",
+      "que desde que nací, yo ya sabía que iba a ser campeón",
+      "que yo entré como reserva y me fui como campeón"
+    ],
+    "answer": 3
+  },  {
+    "id": 4,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la final de RB España 2017, Chuty le dice a Force: 'Es como Mayweather - McGregor en este día, _'",
+    "options": [
+      "el que no tiene cabeza, y el que va con mente fría",
+      "puedes entrenar mil años que esta batalla es mía",
+      "se pasó de chulo y le dieron la paliza de su vida",
+      "el talento se impone a lo que quiere la mayoría"
+    ],
+    "answer": 3
+  },  {
+    "id": 5,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la final de BDM Deluxe 2016, Teorema le dice a Aczino: '¿Se cree mejor que los raperos de los 90?, _'",
+    "options": [
+      "Aczino, el ego te está matando y no te das cuenta",
+      "Aczino, por eso nunca serás una leyenda",
+      "Aczino, si les tienes envidia al menos no nos mientas",
+      "Aczino, incluso el peor de ellos te da mil vueltas"
+    ],
+    "answer": 0
+  },  {
+    "id": 26,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2016, celebrada en Perú?",
+    "options": [
+      "Jota",
+      "Aczino",
+      "Arkano",
+      "Skone"
+    ],
+    "answer": 3
+  },  {
+    "id": 27,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién fue el primer freestyler en quitarle una FMS España a Chuty?",
+    "options": [
+      "Skone",
+      "Gazir",
+      "Bnet",
+      "Sweet Pain"
+    ],
+    "answer": 1
+  },  {
+    "id": 28,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuántas finales de RB Inter ha disputado Aczino?",
+    "options": [
+      "5",
+      "3",
+      "4",
+      "2"
+    ],
+    "answer": 2
+  },  {
+    "id": 29,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién fue el primer campeón de FMS Colombia?",
+    "options": [
+      "Valles-T",
+      "Aczino",
+      "Lokillo",
+      "Marithea"
+    ],
+    "answer": 0
+  },   {
+    "id": 30,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la FMS Argentina 2018?",
+    "options": [
+      "Papo",
+      "Wos",
+      "Trueno",
+      "Stuart"
+    ],
+    "answer": 1
+  },  {
+    "id": 31,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuántas FMS España ha ganado Skone?",
+    "options": [
+      "0",
+      "2",
+      "1",
+      "3"
+    ],
+    "answer": 0
+  },  {
+    "id": 32,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién fue el primer colombiano en llegar a una final de RB Inter?",
+    "options": [
+      "No ha llegado ninguno",
+      "Fat N",
+      "Valles-T",
+      "Marithea"
+    ],
+    "answer": 2
+  },  {
+    "id": 33,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
+    "options": [
+      "Rapder",
+      "Aczino",
+      "Jony Beltrán",
+      "Lobo Estepario"
+    ],
+    "answer": 1
+  },  {
+    "id": 34,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
+    "options": [
+      "Chuty",
+      "Wos",
+      "Jony Beltrán",
+      "Bnet"
+    ],
+    "answer": 0
+  },  {
+    "id": 35,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
+    "options": [
+      "Gazir",
+      "Stuart",
+      "Chang",
+      "Valles-T"
+    ],
+    "answer": 3
+  },{
+    "id": 36,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Cuál fue la primera final de FMS Inter de la historia?",
+    "options": [
+      "Chuty vs Aczino",
+      "Gazir vs Tirpa",
+      "Aczino vs Gazir",
+      "Chuty vs Gazir"
+    ],
+    "answer": 0
+  }, {
+    "id": 37,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Quién fue el primer campeón de FMS Caribe?",
+    "options": [
+      "Kodigo",
+      "Letra",
+      "Metalingüística",
+      "Éxodo Lirical"
+    ],
+    "answer": 1
+  }, {
+    "id": 38,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Cuál de estos freestylers no ha ganado nunca una RB España?",
+    "options": [
+      "Zasko Master",
+      "Blon",
+      "Sweet Pain",
+      "Invert"
+    ],
+    "answer": 2
+  }, {
+    "id": 39,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Cuántas RB Argentina ha ganado Wos?",
+    "options": [
+      "2",
+      "1",
+      "3",
+      "0"
+    ],
+    "answer": 1
+  }, {
+    "id": 40,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿A quién le ganó Trueno la final de RB Argentina en 2019?",
+    "options": [
+      "Stuart",
+      "Wos",
+      "Wolf",
+      "Nacho"
+    ],
+    "answer": 2
+  }, {
+    "id": 41,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Cuántas FMS Perú ha ganado Nekroos?",
+    "options": [
+      "3",
+      "0",
+      "2",
+      "1"
+    ],
+    "answer": 1
+  }, {
+    "id": 42,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Quiénes conformaban el Team Perú que ganó la God Level 3v3 de 2019?",
+    "options": [
+      "Jaze, Nekroos y Jota",
+      "Jaze, Nekroos y Choque",
+      "Jota, Nekroos y Choque",
+      "Jota, Nekroos y Skill"
+    ],
+    "answer": 1
+  },  {
+    "id": 43,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
+    "options": [
+      "Azuky",
+      "Sara Socas",
+      "Marithea",
+      "Sumeria"
+    ],
+    "answer": 2
+  },  {
+    "id": 44,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Quiénes son, además de Kodigo, los únicos Argentinos que han llegado a una final de FMS Inter?",
+    "options": [
+      "Mecha y Larrix",
+      "Dtoke y Wos",
+      "Trueno y Wos",
+      "Mecha y Trueno"
+    ],
+    "answer": 0
+  },  {
+    "id": 45,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Qué ganó Chuty en 2023?",
+    "options": [
+      "RB Inter y RB España",
+      "RB España",
+      "RB Inter",
+      "Ninguna de las anteriores"
+    ],
+    "answer": 0
+  },  {
+    "id": 46,
+    "category": "campeon_subcampeon",
+    "difficulty": "dificil",
+    "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
+    "options": [
+      "Papo",
+      "Jota",
+      "Marithea",
+      "El Menor"
+    ],
+    "answer": 1
+  }, {
+    "id": 47,
+    "category": "campeon_subcampeon",
+    "difficulty": "dificil",
+    "question": "¿Quién ganó la RB Colombia en 2023?",
+    "options": [
+      "Marithea",
+      "Fat N",
+      "Valles-T",
+      "Carpediem"
+    ],
+    "answer": 3
+  }, {
+    "id": 48,
+    "category": "campeon_subcampeon",
+    "difficulty": "dificil",
+    "question": "¿Cuántas RB México ha ganado Fat Tony?",
+    "options": [
+      "3",
+      "1",
+      "0",
+      "2"
+    ],
+    "answer": 3
+  }, {
+    "id": 49,
+    "category": "campeon_subcampeon",
+    "difficulty": "dificil",
+    "question": "¿Quién ganó la primera RB Inter después del parón de Red Bull?",
+    "options": [
+      "Arkano",
+      "Dtoke",
+      "Skone",
+      "Aczino"
+    ],
+    "answer": 1
+  }, {
+    "id": 50,
+    "category": "campeon_subcampeon",
+    "difficulty": "dificil",
+    "question": "¿Quiénes son los únicos freestylers que han ganado una RB Inter fuera de su país?",
+    "options": [
+      "Skone, Aczino y Chuty",
+      "Skone, Aczino, Arkano y Chuty",
+      "Aczino, Arkano y Chuty",
+      "Skone, Arkano y Aczino"
+    ],
+    "answer": 1
+  }, {
+    "id": 51,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Trueno: 'Yo no hablé de tu papá y eso que vinieron juntos, oficialmente él te usa a ti como producto'",
+    "options": [
+      "Cacha",
+      "Nacho",
+      "Wos",
+      "El Menor"
+    ],
+    "answer": 3
+  },  {
+    "id": 52,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Kaiser: 'Hablas de Teorema recordando a tu amigo, lo hubieras apoyado, no lo hubieras sustituido'",
+    "options": [
+      "Nitro",
+      "Chuty",
+      "Zticma",
+      "Blon"
+    ],
+    "answer": 2
+  },  {
+    "id": 53,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Dtoke '¿Me habla de la villa y de la violencia el mocoso?, la violencia de las calles no es para estar orgulloso'",
+    "options": [
+      "Gazir",
+      "Skone",
+      "Dani",
+      "Chuty"
+    ],
+    "answer": 1
+  },  {
+    "id": 54,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Walls 'Hola, yo soy Walls, estoy en mi ciudad, pero esto es FMS así que yo soy el local'",
+    "options": [
+      "Chuty",
+      "Gazir",
+      "Aczino",
+      "Teorema"
+    ],
+    "answer": 0
+  }, {
+    "id": 76,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién le quitó la máscara a Jaze en FMS Perú 2023?",
+    "options": [
+      "Jota",
+      "Skill",
+      "Nekroos",
+      "Choque"
+    ],
+    "answer": 2
+  },  {
+    "id": 77,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién hizo un truco con un skate en la RB Inter 2018?",
+    "options": [
+      "Wos",
+      "Valles-T",
+      "Pepe Grillo",
+      "Aczino"
+    ],
+    "answer": 3
+  }, {
+    "id": 78,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quiénes enseñaron conversaciones amorosas de Instagram en mitad de un acapella?",
+    "options": [
+      "Sara Socas y Sweet Pain",
+      "Vijay Kesh y Sumeria",
+      "Nota Roja y Azuky",
+      "Jony Beltrán y Dalia"
+    ],
+    "answer": 2
+  }, {
+    "id": 79,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién se puso a dar toques con una calavera de juguete como si fuera un balón en un round de objetos?",
+    "options": [
+      "Kaiser",
+      "Aczino",
+      "Valles-T",
+      "Tata"
+    ],
+    "answer": 1
+  }, {
+    "id": 86,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién lanzó un dado en mitad de una batalla y consiguió un 6 al primer intento?",
+    "options": [
+      "Tata",
+      "Papo",
+      "Aczino",
+      "Larrix"
+    ],
+    "answer": 0
+  },{
+    "id": 101,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Por qué se retiró Chuty de Red Bull entre 2017 y 2023?",
+    "options": [
+      "Por un resultado polémico",
+      "Por falta de motivación",
+      "Por problemas con los patrocinios",
+      "Por sanciones de la organización"
+    ],
+    "answer": 0
+  }, {
+    "id": 102,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Qué hace Gazir en los vídeos con los que le suelen atacar en las batallas?",
+    "options": [
+      "Enfadarse con sus rivales mientras rapea",
+      "Repetir rimas",
+      "Bailes de tiktok",
+      "Contenido para adultos"
+    ],
+    "answer": 1
+  }, {
+    "id": 103,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Por qué a Mecha le suelen hablar de Nacho en las batallas?",
+    "options": [
+      "Porque le ganó la final de Red Bull nacional",
+      "Porque era amigo de Nacho y le traicionó",
+      "Porque se peleó con él en mitad de la batalla",
+      "Porque su novia le puso los cuernos con Nacho"
+    ],
+    "answer": 3
+  }, {
+    "id": 104,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "Cuando atacan a Nitro diciéndole que siempre dice lo mismo, ¿a qué concepto se refieren?",
+    "options": [
+      "Que es Dios",
+      "Que hizo el paso del robot",
+      "Que viene del país más rapero",
+      "Que es de la vieja escuela"
+    ],
+    "answer": 2
+  }, {
+    "id": 105,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Cuál de las siguientes profesiones no es practicada por Lokillo?",
+    "options": [
+      "Cantante",
+      "Trovador",
+      "Modelo",
+      "Actor"
+    ],
+    "answer": 2
+  }, {
+    "id": 106,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Cuál de estos temas no es uno de los que suele hablar Sweet Pain?",
+    "options": [
+      "Pobreza",
+      "Familia",
+      "Filosofía",
+      "Xenofobia"
+    ],
+    "answer": 3
+  }, {
+    "id": 111,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Por qué Jaze llevaba una máscara y el nombre 'Toy Lokazo' en FMS Perú 2023?",
+    "options": [
+      "Por una estategia de marketing de su música",
+      "Por una apuesta con sus amigos",
+      "Por diversión",
+      "Para desconcentrar a sus rivales"
+    ],
+    "answer": 0
+  },  {
+    "id": 112,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Por qué le suelen hablar a Cacha de su exnovia?",
+    "options": [
+      "Porque es transexual",
+      "Por un caso de violencia doméstica",
+      "Porque le puso los cuernos con su productor",
+      "Porque es su manager"
+    ],
+    "answer": 2
+  }, {
+    "id": 116,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Por qué Carpediem no pudo ir a la RB Inter 2023 a pesar de haber clasificado?",
+    "options": [
+      "Por problemas con el pasaporte",
+      "Por una apendicitis",
+      "Por una denuncia por violencia de género",
+      "Por tener un examen de la universidad"
+    ],
+    "answer": 2
+  }
+]

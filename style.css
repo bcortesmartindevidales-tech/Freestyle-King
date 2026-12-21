@@ -1,0 +1,115 @@
+body {
+  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 16px;
+}
+
+.screen {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hidden {
+  display: none;
+}
+
+button {
+  padding: 12px;
+  font-size: 16px;
+}
+
+.game-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+}
+
+.diff-badge {
+  justify-self: center;
+  margin-right: 190px; /* Desplaza hacia el índice 1/10 */
+  font-weight: 700;
+}
+
+.diff-facil {
+  color: #16a34a;
+  margin-right: 190px;
+}
+
+.diff-medio {
+  color: #ea580c;
+  margin-right: 190px;
+}
+
+.diff-dificil {
+  color: #ff0000;
+  margin-right: 190px;
+}
+
+#q-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* Botón de cantidad de preguntas seleccionado */
+.count-btn.active {
+  background: #6b7280;
+  color: #ffffff;
+  border-color: #374151;
+  font-weight: 700;
+}
+
+/* Botón Iniciar partida bloqueado */
+#btn-start:disabled {
+  background: #9ca3af;
+  color: #4b5563;
+  border-color: #6b7280;
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+/* Feedback visual de respuestas */
+#q-options button:disabled {
+  cursor: default;
+  opacity: 0.95;
+}
+
+#q-options button.is-correct {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+  font-weight: 700;
+}
+
+#q-options button.is-wrong {
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #ff0000;
+  font-weight: 700;
+}
+
+/* Ventana de resultados */
+.results-box {
+  border: 2px solid #111827;
+  padding: 20px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#result-message {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#result-score {
+  margin: 0;
+  font-size: 16px;
+}
