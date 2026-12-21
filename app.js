@@ -243,9 +243,33 @@ function clearNextTimer() {
 
 function clearQuestionTimer() {
   if (questionTimerInterval !== null) {
-    clearInterval(questionTimerInterval);
+    window.clearInterval(questionTimerInterval);
     questionTimerInterval = null;
   }
+}
+
+function startQuestionTimer(normDiff, onExpire) {
+  clearQuestionTimer();
+
+  const initialSeconds = DIFFICULTY_TIME_LIMITS[normDiff] ?? 20;
+  let timeLeft = initialSeconds;
+
+  qTimerEl.classList.remove("time-up");
+  qTimerEl.textContent = String(timeLeft);
+
+  questionTimerInterval = window.setInterval(() => {
+    timeLeft -= 1;
+
+    if (timeLeft <= 0) {
+      clearQuestionTimer();
+      qTimerEl.textContent = "¡Se acabó el tiempo!";
+      qTimerEl.classList.add("time-up");
+      onExpire();
+      return;
+    }
+
+    qTimerEl.textContent = String(timeLeft);
+  }, 1000);
 }
 
 function showScreen(name) {
@@ -406,8 +430,8 @@ startBtn.onclick = () => {
   sessionQuestions = [...pool].sort(() => Math.random() - 0.5).slice(0, selectedCount);
   index = 0;
   correctCount = 0;
-  renderQuestion();
   showScreen("game");
+  renderQuestion();
 };
 
 function renderQuestion() {
@@ -476,38 +500,18 @@ function renderQuestion() {
     box.appendChild(btn);
   });
 
-  // Temporizador por dificultad
-  let timeLeft = DIFFICULTY_TIME_LIMITS[normDiff] || 20;
-  qTimerEl.classList.remove("time-up");
-  qTimerEl.textContent = String(timeLeft);
+  startQuestionTimer(normDiff, () => {
+    if (questionResolved) return;
+    questionResolved = true;
+    optionButtons.forEach(b => { b.disabled = true; });
 
-  questionTimerInterval = setInterval(() => {
-    if (questionResolved) {
-      clearQuestionTimer();
-      return;
+    if (optionButtons[correctIndex]) {
+      optionButtons[correctIndex].classList.add("is-correct");
     }
 
-    timeLeft -= 1;
-
-    if (timeLeft <= 0) {
-      questionResolved = true;
-      clearQuestionTimer();
-      optionButtons.forEach(b => { b.disabled = true; });
-
-      qTimerEl.textContent = "¡Se acabó el tiempo!";
-      qTimerEl.classList.add("time-up");
-
-      if (optionButtons[correctIndex]) {
-        optionButtons[correctIndex].classList.add("is-correct");
-      }
-
-      recordAnswer(normDiff, normCat, false);
-      scheduleNextQuestion();
-      return;
-    }
-
-    qTimerEl.textContent = String(timeLeft);
-  }, 1000);
+    recordAnswer(normDiff, normCat, false);
+    scheduleNextQuestion();
+  });
 }
 
 // Estado inicial al abrir la app
