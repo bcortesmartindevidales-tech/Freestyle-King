@@ -65,7 +65,7 @@
     "id": 6,
     "category": "completar_rima",
     "difficulty": "facil",
-    "question": "En la final de FMS Inter 2021, Gazir le dice a Tirpa: 'Me llamó enano antes, me parece, tu eres más alto y tú creces, _'",
+    "question": "En la final de FMS Inter 2021, Gazir le dice a Tirpa: 'Me llamó enano antes, me parece, tú eres más alto y tú creces, _'",
     "options": [
       "Pero siempre acabo siendo yo el más alto en la FMS",
       "Pero torres más altas han caído y hoy estamos a 11-S",
@@ -284,11 +284,11 @@
     "question": "¿Cuál de estos freestylers ha ganado más Red Bull nacionales?",
     "options": [
       "Rapder",
-      "Aczino",
+      "RC",
       "Jony Beltrán",
       "Lobo Estepario"
     ],
-    "answer": 1
+    "answer": 0
   },  {
     "id": 34,
     "category": "campeon_subcampeon",
@@ -521,7 +521,7 @@
     "id": 53,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿Quién le dijo a Dtoke '¿Me habla de la villa y de la violencia el mocoso?, la violencia de las calles no es para estar orgulloso'",
+    "question": "¿Quién le dijo a Dtoke '¿Me habla de la villa y de la violencia el mocoso?, la violencia de las calles no es para estar orgulloso'?",
     "options": [
       "Gazir",
       "Skone",

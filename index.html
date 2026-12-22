@@ -4,313 +4,321 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Freestyle King</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Pantalla inicial: Iniciar sesión / Registrarse / Invitado -->
-  <section id="screen-onboarding" class="screen hidden">
-    <h1>Freestyle King</h1>
-    <div class="card">
-      <h2 id="auth-title">Inicia sesión</h2>
+  <div class="stage-shell">
+    <div class="stage-backdrop" aria-hidden="true"></div>
+    <div class="stage-content">
+      <!-- Pantalla inicial: Iniciar sesión / Registrarse / Invitado -->
+      <section id="screen-onboarding" class="screen hidden">
+        <h1 class="hud-box title-box">Freestyle King</h1>
+        <div class="card">
+          <h2 id="auth-title">Inicia sesión</h2>
 
-      <input
-        id="input-auth-username"
-        type="text"
-        placeholder="Usuario (mín. 4 caracteres)"
-        maxlength="24"
-        autocomplete="username"
-      />
-      <input
-        id="input-auth-password"
-        type="password"
-        placeholder="Contraseña (mín. 4 caracteres)"
-        maxlength="64"
-        autocomplete="current-password"
-      />
-      <p id="auth-error-text" class="error-text hidden"></p>
+          <input
+            id="input-auth-username"
+            type="text"
+            placeholder="Usuario (mín. 4 caracteres)"
+            maxlength="24"
+            autocomplete="username"
+          />
+          <input
+            id="input-auth-password"
+            type="password"
+            placeholder="Contraseña (mín. 4 caracteres)"
+            maxlength="64"
+            autocomplete="current-password"
+          />
+          <p id="auth-error-text" class="error-text hidden"></p>
 
-      <div class="auth-actions-row">
-        <button id="btn-auth-register-mode" type="button">Registrarse</button>
-        <button id="btn-auth-guest-mode" type="button">Iniciar sesión como invitado</button>
-        <button id="btn-auth-submit" type="button" disabled>Iniciar sesión</button>
-      </div>
+          <div class="auth-actions-row">
+            <button id="btn-auth-register-mode" type="button">Registrarse</button>
+            <button id="btn-auth-guest-mode" type="button">Iniciar sesión como invitado</button>
+            <button id="btn-auth-submit" type="button" disabled>Iniciar sesión</button>
+          </div>
 
-      <!-- Flujo de registro (usuario + contraseña + ID inmutable) -->
-      <div id="register-box" class="auth-subbox hidden">
-        <p class="muted">Crea tu cuenta (mín. 4 caracteres en usuario y contraseña). Se te asignará un ID fijo que nunca cambia.</p>
-        <button id="btn-register-confirm" type="button" disabled>Crear cuenta</button>
-        <button id="btn-auth-back-to-login" type="button">Volver a iniciar sesión</button>
-      </div>
+          <!-- Flujo de registro (usuario + contraseña + ID inmutable) -->
+          <div id="register-box" class="auth-subbox hidden">
+            <p class="muted">Crea tu cuenta (mín. 4 caracteres en usuario y contraseña). Se te asignará un ID fijo que nunca cambia.</p>
+            <button id="btn-register-confirm" type="button" disabled>Crear cuenta</button>
+            <button id="btn-auth-back-to-login" type="button">Volver a iniciar sesión</button>
+          </div>
 
-      <!-- Flujo invitado (solo nombre de usuario local) -->
-      <div id="guest-box" class="auth-subbox hidden">
-        <p class="muted">Modo invitado: solo se guarda tu nombre y estadísticas en este dispositivo.</p>
-        <input
-          id="input-initial-username"
-          type="text"
-          placeholder="Tu nombre de invitado..."
-          maxlength="24"
-          autocomplete="off"
-        />
-        <button id="btn-confirm-initial-username" type="button" disabled>Entrar como invitado</button>
-        <button id="btn-guest-back-to-login" type="button">Volver a iniciar sesión</button>
-      </div>
-    </div>
-  </section>
-
-  <section id="screen-home" class="screen hidden">
-    <div class="home-header">
-      <h1>Freestyle King</h1>
-      <div class="profile-menu-wrapper">
-        <button id="home-username" class="username-badge username-btn" type="button" aria-expanded="false"></button>
-        <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
-          <button id="btn-menu-profile" class="dropdown-item" type="button" role="menuitem">Perfil</button>
-          <button id="btn-menu-friends" class="dropdown-item" type="button" role="menuitem">Amigos</button>
-          <div id="dropdown-requests-container" class="dropdown-requests"></div>
+          <!-- Flujo invitado (solo nombre de usuario local) -->
+          <div id="guest-box" class="auth-subbox hidden">
+            <p class="muted">Modo invitado: solo se guarda tu nombre y estadísticas en este dispositivo.</p>
+            <input
+              id="input-initial-username"
+              type="text"
+              placeholder="Tu nombre de invitado..."
+              maxlength="24"
+              autocomplete="off"
+            />
+            <button id="btn-confirm-initial-username" type="button" disabled>Entrar como invitado</button>
+            <button id="btn-guest-back-to-login" type="button">Volver a iniciar sesión</button>
+          </div>
         </div>
-      </div>
-    </div>
-    <button id="btn-go-setup">Partida</button>
-    <button id="btn-go-1v1" type="button">Duelo</button>
-    <button disabled>En biblioteca (pronto)</button>
-    <button id="btn-go-stats" type="button">Estadísticas</button>
-    <button id="btn-go-settings" type="button">Configuración</button>
-    <p id="home-notice" class="notice-text hidden"></p>
-  </section>
+      </section>
 
-  <!-- Pantalla Perfil -->
-  <section id="screen-profile" class="screen hidden">
-    <h2>Perfil</h2>
-    <div class="card profile-card">
-      <p id="profile-username" class="profile-username">Usuario</p>
-      <p id="profile-uid" class="profile-uid">ID: FK-00000000</p>
-      <p id="profile-joined" class="profile-joined">Se unió el --/--/----</p>
-      <div class="profile-medals-section">
-        <h3>Medallas</h3>
-        <div id="profile-medals-list" class="medals-grid"></div>
-      </div>
-    </div>
-    <button id="btn-profile-back" type="button">Atrás</button>
-  </section>
-
-  <!-- Pantalla Amigos -->
-  <section id="screen-friends" class="screen hidden">
-    <h2>Amigos</h2>
-    <div id="friends-list" class="friends-list"></div>
-
-    <div class="card add-friend-card">
-      <button id="btn-toggle-add-friend" type="button">Añadir amigo</button>
-      <div id="add-friend-panel" class="add-friend-panel hidden">
-        <input
-          id="input-add-friend-id"
-          type="text"
-          placeholder="Introduce el ID del jugador (ej. FK-A1B2C3D4)"
-          maxlength="24"
-          autocomplete="off"
-        />
-        <button id="btn-send-friend-request" type="button" disabled>Enviar solicitud</button>
-        <p id="add-friend-feedback" class="muted hidden"></p>
-      </div>
-    </div>
-
-    <button id="btn-friends-back" type="button">Atrás</button>
-  </section>
-
-  <section id="screen-1v1" class="screen hidden">
-    <h2>Duelo</h2>
-
-    <div class="card">
-      <h3>Elige el modo de duelo</h3>
-      <div class="duel-modes" role="radiogroup" aria-label="Modo de duelo">
-        <label class="duel-mode-option is-selected">
-          <div class="duel-mode-left">
-            <input type="radio" name="duel-mode" value="clasico" checked />
-            <span class="duel-mode-name">Clásico</span>
+      <section id="screen-home" class="screen hidden">
+        <div class="home-header">
+          <h1 class="hud-box title-box">Freestyle King</h1>
+          <div class="profile-menu-wrapper">
+            <button id="home-username" class="username-badge username-btn" type="button" aria-expanded="false"></button>
+            <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
+              <button id="btn-menu-profile" class="dropdown-item" type="button" role="menuitem">Perfil</button>
+              <button id="btn-menu-friends" class="dropdown-item" type="button" role="menuitem">Amigos</button>
+              <div id="dropdown-requests-container" class="dropdown-requests"></div>
+            </div>
           </div>
-          <span class="duel-mode-desc">
-            Rondas individuales de 10 preguntas, quien acierte más preguntas, gana la ronda. El ganador será el primero en ganar 3 rondas.
-          </span>
-        </label>
+        </div>
+        <button id="btn-go-setup">Partida</button>
+        <button id="btn-go-1v1" type="button">Duelo</button>
+        <button disabled>En biblioteca (pronto)</button>
+        <button id="btn-go-stats" type="button">Estadísticas</button>
+        <button id="btn-go-settings" type="button">Configuración</button>
+        <p id="home-notice" class="notice-text hidden"></p>
+      </section>
 
-        <label class="duel-mode-option">
-          <div class="duel-mode-left">
-            <input type="radio" name="duel-mode" value="flash" />
-            <span class="duel-mode-name">Flash</span>
+      <!-- Pantalla Perfil -->
+      <section id="screen-profile" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Perfil</h2>
+        <div class="card profile-card">
+          <p id="profile-username" class="profile-username">Usuario</p>
+          <p id="profile-uid" class="profile-uid">ID: FK-00000000</p>
+          <p id="profile-joined" class="profile-joined">Se unió el --/--/----</p>
+          <div class="profile-medals-section">
+            <h3>Medallas</h3>
+            <div id="profile-medals-list" class="medals-grid"></div>
           </div>
-          <span class="duel-mode-desc">
-            Misma pregunta en vivo para ambos: si fallas, ¡el rival se llevará el punto!
-          </span>
-        </label>
+        </div>
+        <button id="btn-profile-back" class="btn-onest" type="button">Atrás</button>
+      </section>
 
-        <div id="flash-count-box" class="flash-count-box hidden">
-          <span class="muted">Preguntas:</span>
-          <div class="flash-count-buttons">
-            <button type="button" class="flash-count-btn active" data-count="5">5</button>
-            <button type="button" class="flash-count-btn" data-count="10">10</button>
-            <button type="button" class="flash-count-btn" data-count="15">15</button>
+      <!-- Pantalla Amigos -->
+      <section id="screen-friends" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Amigos</h2>
+        <div id="friends-list" class="friends-list"></div>
+
+        <div class="card add-friend-card">
+          <button id="btn-toggle-add-friend" type="button">Añadir amigo</button>
+          <div id="add-friend-panel" class="add-friend-panel hidden">
+            <input
+              id="input-add-friend-id"
+              type="text"
+              placeholder="Introduce el ID del jugador (ej. FK-A1B2C3D4)"
+              maxlength="24"
+              autocomplete="off"
+            />
+            <button id="btn-send-friend-request" type="button" disabled>Enviar solicitud</button>
+            <p id="add-friend-feedback" class="hud-box muted hidden"></p>
           </div>
         </div>
 
-        <label class="duel-mode-option">
-          <div class="duel-mode-left">
-            <input type="radio" name="duel-mode" value="tanda" />
-            <span class="duel-mode-name">Tanda</span>
+        <button id="btn-friends-back" class="btn-onest" type="button">Atrás</button>
+      </section>
+
+      <section id="screen-1v1" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Duelo</h2>
+
+        <div class="card">
+          <h3>Elige el modo de duelo</h3>
+          <div class="duel-modes" role="radiogroup" aria-label="Modo de duelo">
+            <label class="duel-mode-option is-selected">
+              <div class="duel-mode-left">
+                <input type="radio" name="duel-mode" value="clasico" checked />
+                <span class="duel-mode-name">Clásico</span>
+              </div>
+              <span class="duel-mode-desc">
+                Rondas individuales de 10 preguntas, quien acierte más preguntas, gana la ronda. El ganador será el primero en ganar 3 rondas.
+              </span>
+            </label>
+
+            <label class="duel-mode-option">
+              <div class="duel-mode-left">
+                <input type="radio" name="duel-mode" value="flash" />
+                <span class="duel-mode-name">Flash</span>
+              </div>
+              <span class="duel-mode-desc">
+                Misma pregunta en vivo para ambos: si fallas, ¡el rival se llevará el punto!
+              </span>
+            </label>
+
+            <div id="flash-count-box" class="flash-count-box hidden">
+              <span class="muted">Preguntas:</span>
+              <div class="flash-count-buttons">
+                <button type="button" class="flash-count-btn active" data-count="5">5</button>
+                <button type="button" class="flash-count-btn" data-count="10">10</button>
+                <button type="button" class="flash-count-btn" data-count="15">15</button>
+              </div>
+            </div>
+
+            <label class="duel-mode-option">
+              <div class="duel-mode-left">
+                <input type="radio" name="duel-mode" value="tanda" />
+                <span class="duel-mode-name">Tanda</span>
+              </div>
+              <span class="duel-mode-desc">
+                Tanda de penaltis de respuestas: el que más acierte en 5 respuestas, gana. Si hay empate, ¡muerte súbita hasta que uno pierda!
+              </span>
+            </label>
           </div>
-          <span class="duel-mode-desc">
-            Tanda de penaltis de respuestas: el que más acierte en 5 respuestas, gana. Si hay empate, ¡muerte súbita hasta que uno pierda!
-          </span>
-        </label>
-      </div>
 
-      <button id="btn-create-room" type="button">Crear sala</button>
-      <div id="room-waiting-box" class="room-waiting hidden">
-        <p class="room-code-label">Código de sala:</p>
-        <p id="room-code-display" class="room-code">------</p>
-        <p id="room-status-text" class="muted">Esperando a que se una el rival...</p>
-      </div>
+          <button id="btn-create-room" type="button">Crear sala</button>
+          <div id="room-waiting-box" class="room-waiting hidden">
+            <p class="room-code-label">Código de sala:</p>
+            <p id="room-code-display" class="room-code">------</p>
+            <p id="room-status-text" class="muted">Esperando a que se una el rival...</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Unirse con código</h3>
+          <input
+            id="input-join-code"
+            type="text"
+            placeholder="Ej. K7P2M9"
+            maxlength="8"
+            autocomplete="off"
+          />
+          <button id="btn-join-room" type="button" disabled>Entrar a sala</button>
+          <p id="join-error-text" class="error-text hidden"></p>
+        </div>
+
+        <button id="btn-1v1-back" class="btn-onest" type="button">Atrás</button>
+      </section>
+
+      <section id="screen-stats" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Estadísticas</h2>
+        <div id="stats-content" class="stats-container"></div>
+        <button id="btn-stats-back" class="btn-onest" type="button">Atrás</button>
+      </section>
+
+      <section id="screen-settings" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Configuración</h2>
+        <button id="btn-open-change-name" type="button">Cambiar nombre de usuario</button>
+        <button id="btn-logout" type="button">Cerrar sesión</button>
+        <button id="btn-open-delete-account" type="button" class="btn-danger">Borrar cuenta</button>
+        <button id="btn-settings-back" class="btn-onest" type="button">Atrás</button>
+      </section>
+
+      <section id="screen-setup" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Nueva partida</h2>
+
+        <fieldset id="fieldset-difficulty">
+          <legend>Dificultad</legend>
+          <label><input type="checkbox" value="facil" checked /> Fácil</label>
+          <label><input type="checkbox" value="medio" checked /> Medio</label>
+          <label><input type="checkbox" value="dificil" checked /> Difícil</label>
+        </fieldset>
+
+        <fieldset id="fieldset-categories">
+          <legend>Categorías</legend>
+          <label><input type="checkbox" value="campeon_subcampeon" checked /> Campeón/Subcampeón</label>
+          <label><input type="checkbox" value="completar_rima" checked /> Completar la rima</label>
+          <label><input type="checkbox" value="quien_lo_dijo" checked /> ¿Quién lo dijo?</label>
+          <label><input type="checkbox" value="quien_lo_hizo" checked /> ¿Quién lo hizo?</label>
+          <label><input type="checkbox" value="curiosidades" checked /> Curiosidades</label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Preguntas</legend>
+          <button type="button" class="count-btn" data-count="5">5</button>
+          <button type="button" class="count-btn" data-count="10">10</button>
+          <button type="button" class="count-btn" data-count="25">25</button>
+          <button type="button" class="count-btn" data-count="50">50</button>
+        </fieldset>
+
+        <button id="btn-start" class="btn-onest">Iniciar partida</button>
+        <button id="btn-back-home" class="btn-onest" type="button">Atrás</button>
+      </section>
+
+      <!-- Pantalla previa de Duelo Clásico (3 segundos automáticos) -->
+      <section id="screen-clasico-intro" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Duelo Clásico</h2>
+        <div class="results-box round-summary-box">
+          <p id="clasico-intro-matchup" class="round-match-score">jugador1 0-0 jugador2</p>
+          <p class="round-winner-text">¡Que empiece la partida!</p>
+        </div>
+      </section>
+
+      <!-- Pantalla previa de Duelo Flash (4 segundos automáticos con cuenta atrás) -->
+      <section id="screen-flash-intro" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Duelo Flash</h2>
+        <div class="results-box round-summary-box flash-intro-box">
+          <p id="flash-intro-matchup" class="round-match-score">elpro vs jugador2</p>
+          <p class="muted">Duelo Flash</p>
+          <p id="flash-intro-countdown" class="flash-countdown">3</p>
+        </div>
+      </section>
+
+      <!-- Pantalla previa de Duelo Tanda (4 segundos automáticos con cuenta atrás) -->
+      <section id="screen-tanda-intro" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Duelo Tanda</h2>
+        <div class="results-box round-summary-box flash-intro-box">
+          <p id="tanda-intro-matchup" class="round-match-score">elpro vs jugador2</p>
+          <p class="muted">Duelo Tanda</p>
+          <p id="tanda-intro-countdown" class="flash-countdown">3</p>
+        </div>
+      </section>
+
+      <section id="screen-game" class="screen hidden">
+        <div id="duel-scoreboard" class="duel-scoreboard hidden">
+          <span id="duel-p1">Jugador 1: 0</span>
+          <span id="duel-room-tag" class="duel-room-tag">Sala</span>
+          <span id="duel-p2">Esperando: 0</span>
+        </div>
+        <div class="game-header">
+          <span id="progress" class="meta-box">1/5</span>
+          <span id="q-difficulty" class="diff-badge meta-box">Fácil</span>
+          <span class="header-spacer" aria-hidden="true"></span>
+          <span id="q-category" class="meta-box">Categoría</span>
+        </div>
+        <h2 id="q-text" class="hud-box question-box">Pregunta de prueba</h2>
+        <div class="timer-row">
+          <span id="q-timer" class="q-timer meta-box">20</span>
+        </div>
+        <p id="duel-round-info" class="duel-round-info hud-box hidden"></p>
+        <div id="q-options"></div>
+        <button id="btn-quit" class="btn-onest" type="button">Salir</button>
+      </section>
+
+      <section id="screen-round-summary" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Fin de ronda</h2>
+        <div class="results-box round-summary-box">
+          <p id="round-match-score" class="round-match-score">jugador1 0-0 jugador2</p>
+          <p id="round-winner-text" class="round-winner-text">¡Jugador 1 se lleva la ronda 1!</p>
+          <p id="round-detail-score" class="muted">Resultado de la ronda: 0-0</p>
+        </div>
+        <div class="round-summary-actions">
+          <button id="btn-round-home" type="button">Volver a inicio</button>
+          <button id="btn-round-continue" type="button">Continuar</button>
+        </div>
+        <p id="round-waiting-text" class="hud-box muted hidden">Esperando al otro jugador...</p>
+      </section>
+
+      <section id="screen-results" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Resultados</h2>
+        <div class="results-box">
+          <p id="result-message">¡Bien hecho!</p>
+          <p id="result-score">Respuestas correctas: 0/0</p>
+        </div>
+        <div id="solo-results-actions">
+          <button id="btn-results-home" type="button">Volver al inicio</button>
+        </div>
+        <div id="duel-results-actions" class="duel-results-actions hidden">
+          <button id="btn-duel-home" type="button">Volver a inicio</button>
+          <button id="btn-duel-add-friend" type="button">Añadir a amigos</button>
+          <button id="btn-duel-rematch" type="button">Jugar de nuevo</button>
+          <p id="duel-rematch-status" class="hud-box muted hidden"></p>
+        </div>
+      </section>
     </div>
-
-    <div class="card">
-      <h3>Unirse con código</h3>
-      <input
-        id="input-join-code"
-        type="text"
-        placeholder="Ej. K7P2M9"
-        maxlength="8"
-        autocomplete="off"
-      />
-      <button id="btn-join-room" type="button" disabled>Entrar a sala</button>
-      <p id="join-error-text" class="error-text hidden"></p>
-    </div>
-
-    <button id="btn-1v1-back" type="button">Atrás</button>
-  </section>
-
-  <section id="screen-stats" class="screen hidden">
-    <h2>Estadísticas</h2>
-    <div id="stats-content" class="stats-container"></div>
-    <button id="btn-stats-back" type="button">Atrás</button>
-  </section>
-
-  <section id="screen-settings" class="screen hidden">
-    <h2>Configuración</h2>
-    <button id="btn-open-change-name" type="button">Cambiar nombre de usuario</button>
-    <button id="btn-logout" type="button">Cerrar sesión</button>
-    <button id="btn-open-delete-account" type="button" class="btn-danger">Borrar cuenta</button>
-    <button id="btn-settings-back" type="button">Atrás</button>
-  </section>
-
-  <section id="screen-setup" class="screen hidden">
-    <h2>Nueva partida</h2>
-
-    <fieldset id="fieldset-difficulty">
-      <legend>Dificultad</legend>
-      <label><input type="checkbox" value="facil" checked /> Fácil</label>
-      <label><input type="checkbox" value="medio" checked /> Medio</label>
-      <label><input type="checkbox" value="dificil" checked /> Difícil</label>
-    </fieldset>
-
-    <fieldset id="fieldset-categories">
-      <legend>Categorías</legend>
-      <label><input type="checkbox" value="campeon_subcampeon" checked /> Campeón/Subcampeón</label>
-      <label><input type="checkbox" value="completar_rima" checked /> Completar la rima</label>
-      <label><input type="checkbox" value="quien_lo_dijo" checked /> ¿Quién lo dijo?</label>
-      <label><input type="checkbox" value="quien_lo_hizo" checked /> ¿Quién lo hizo?</label>
-      <label><input type="checkbox" value="curiosidades" checked /> Curiosidades</label>
-    </fieldset>
-
-    <fieldset>
-      <legend>Preguntas</legend>
-      <button type="button" class="count-btn" data-count="5">5</button>
-      <button type="button" class="count-btn" data-count="10">10</button>
-      <button type="button" class="count-btn" data-count="25">25</button>
-      <button type="button" class="count-btn" data-count="50">50</button>
-    </fieldset>
-
-    <button id="btn-start">Iniciar partida</button>
-    <button id="btn-back-home" type="button">Atrás</button>
-  </section>
-
-  <!-- Pantalla previa de Duelo Clásico (3 segundos automáticos) -->
-  <section id="screen-clasico-intro" class="screen hidden">
-    <h2>Duelo Clásico</h2>
-    <div class="results-box round-summary-box">
-      <p id="clasico-intro-matchup" class="round-match-score">jugador1 0-0 jugador2</p>
-      <p class="round-winner-text">¡Que empiece la partida!</p>
-    </div>
-  </section>
-
-  <!-- Pantalla previa de Duelo Flash (4 segundos automáticos con cuenta atrás) -->
-  <section id="screen-flash-intro" class="screen hidden">
-    <h2>Duelo Flash</h2>
-    <div class="results-box round-summary-box flash-intro-box">
-      <p id="flash-intro-matchup" class="round-match-score">elpro vs jugador2</p>
-      <p class="muted">Duelo Flash</p>
-      <p id="flash-intro-countdown" class="flash-countdown">3</p>
-    </div>
-  </section>
-
-  <!-- Pantalla previa de Duelo Tanda (4 segundos automáticos con cuenta atrás) -->
-  <section id="screen-tanda-intro" class="screen hidden">
-    <h2>Duelo Tanda</h2>
-    <div class="results-box round-summary-box flash-intro-box">
-      <p id="tanda-intro-matchup" class="round-match-score">elpro vs jugador2</p>
-      <p class="muted">Duelo Tanda</p>
-      <p id="tanda-intro-countdown" class="flash-countdown">3</p>
-    </div>
-  </section>
-
-  <section id="screen-game" class="screen hidden">
-    <div id="duel-scoreboard" class="duel-scoreboard hidden">
-      <span id="duel-p1">Jugador 1: 0</span>
-      <span id="duel-room-tag" class="duel-room-tag">Sala</span>
-      <span id="duel-p2">Esperando: 0</span>
-    </div>
-    <div class="game-header">
-      <span id="progress">1/5</span>
-      <span id="q-difficulty" class="diff-badge">Fácil</span>
-      <span class="header-spacer" aria-hidden="true"></span>
-      <span id="q-category">Categoría</span>
-    </div>
-    <h2 id="q-text">Pregunta de prueba</h2>
-    <div class="timer-row">
-      <span id="q-timer" class="q-timer">20</span>
-    </div>
-    <p id="duel-round-info" class="duel-round-info hidden"></p>
-    <div id="q-options"></div>
-    <button id="btn-quit" type="button">Salir</button>
-  </section>
-
-  <section id="screen-round-summary" class="screen hidden">
-    <h2>Fin de ronda</h2>
-    <div class="results-box round-summary-box">
-      <p id="round-match-score" class="round-match-score">jugador1 0-0 jugador2</p>
-      <p id="round-winner-text" class="round-winner-text">¡Jugador 1 se lleva la ronda 1!</p>
-      <p id="round-detail-score" class="muted">Resultado de la ronda: 0-0</p>
-    </div>
-    <div class="round-summary-actions">
-      <button id="btn-round-home" type="button">Volver a inicio</button>
-      <button id="btn-round-continue" type="button">Continuar</button>
-    </div>
-    <p id="round-waiting-text" class="muted hidden">Esperando al otro jugador...</p>
-  </section>
-
-  <section id="screen-results" class="screen hidden">
-    <h2>Resultados</h2>
-    <div class="results-box">
-      <p id="result-message">¡Bien hecho!</p>
-      <p id="result-score">Respuestas correctas: 0/0</p>
-    </div>
-    <div id="solo-results-actions">
-      <button id="btn-results-home" type="button">Volver al inicio</button>
-    </div>
-    <div id="duel-results-actions" class="duel-results-actions hidden">
-      <button id="btn-duel-home" type="button">Volver a inicio</button>
-      <button id="btn-duel-add-friend" type="button">Añadir a amigos</button>
-      <button id="btn-duel-rematch" type="button">Jugar de nuevo</button>
-      <p id="duel-rematch-status" class="muted hidden"></p>
-    </div>
-  </section>
+  </div>
 
   <!-- Mini pantalla: Cambiar nombre de usuario -->
   <div id="modal-change-name" class="modal-overlay hidden">
@@ -324,7 +332,7 @@
         autocomplete="off"
       />
       <div class="modal-actions">
-        <button id="btn-cancel-change-name" type="button">Atrás</button>
+        <button id="btn-cancel-change-name" class="btn-onest" type="button">Atrás</button>
         <button id="btn-confirm-change-name" type="button" disabled>Confirmar</button>
       </div>
     </div>
@@ -336,7 +344,7 @@
       <h3>¿Estás seguro de que quieres borrar tu cuenta?</h3>
       <p class="modal-description">Si borras tu cuenta, este proceso será irreversible y perderás todo tu progreso.</p>
       <div class="modal-actions">
-        <button id="btn-cancel-delete-account" type="button">Atrás</button>
+        <button id="btn-cancel-delete-account" class="btn-onest" type="button">Atrás</button>
         <button id="btn-confirm-delete-account" type="button" class="btn-danger">Confirmar</button>
       </div>
     </div>

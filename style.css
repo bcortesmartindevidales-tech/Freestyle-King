@@ -1,12 +1,65 @@
+:root {
+  --btn-bg: linear-gradient(
+    90deg,
+    #d1d5db 0%,
+    #f9fafb 16%,
+    #ffffff 50%,
+    #f9fafb 84%,
+    #d1d5db 100%
+  );
+  --btn-border: #111827;
+  --btn-radius: 14px;
+  --box-bg: #ffffff;
+  --box-border: #9ca3af;
+}
+
+html,
 body {
-  font-family: system-ui, sans-serif;
   margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: #ffffff;
+  color: #111827;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Contenedor principal: bandas blancas en escritorio, normal en móvil */
+.stage-shell {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: #ffffff;
+  overflow-x: clip;
+}
+
+.stage-backdrop {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  background:
+    linear-gradient(180deg, rgba(11, 15, 23, 0.25) 0%, rgba(11, 15, 23, 0.45) 100%),
+    url("fondo-escenario.jpg") center / cover no-repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-content {
+  position: relative;
+  z-index: 1;
+  min-height: 100dvh;
   padding: 16px;
+  box-sizing: border-box;
 }
 
 .screen {
-  max-width: 480px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -16,10 +69,73 @@ body {
   display: none !important;
 }
 
+/* Cajas para elementos que antes flotaban */
+.hud-box {
+  background: var(--box-bg);
+  border: 2px solid var(--box-border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.title-box {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.15;
+  padding: 10px 14px;
+}
+
+.screen-title-box {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.question-box {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.meta-box {
+  background: var(--box-bg);
+  border: 2px solid var(--box-border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  line-height: 1.2;
+}
+
+/* Botones y selects base */
 button,
 select {
-  padding: 12px;
+  padding: 12px 14px;
   font-size: 16px;
+  font-family: inherit;
+  font-weight: 600;
+  color: #111827;
+  background: var(--btn-bg);
+  border: 3px solid var(--btn-border);
+  border-radius: var(--btn-radius);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+  box-shadow: 0 3px 0 rgba(17, 24, 39, 0.22);
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.22);
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(17, 24, 39, 0.25);
+}
+
+/* Fuente Onest en botones clave y respuestas */
+.btn-onest,
+#q-options button {
+  font-family: "Onest", system-ui, -apple-system, sans-serif;
 }
 
 input[type="text"],
@@ -28,8 +144,30 @@ input[type="password"] {
   box-sizing: border-box;
   padding: 12px;
   font-size: 16px;
-  border: 2px solid #111827;
-  border-radius: 6px;
+  font-family: inherit;
+  background: #ffffff;
+  color: #111827;
+  border: 2px solid var(--box-border);
+  border-radius: 10px;
+}
+
+fieldset {
+  background: var(--box-bg);
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+fieldset legend {
+  background: var(--box-bg);
+  border: 2px solid var(--box-border);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-weight: 700;
 }
 
 .auth-actions-row {
@@ -59,10 +197,6 @@ input[type="password"] {
   gap: 12px;
 }
 
-.home-header h1 {
-  margin: 0;
-}
-
 .profile-menu-wrapper {
   position: relative;
 }
@@ -75,11 +209,7 @@ input[type="password"] {
 }
 
 .username-btn {
-  background: #f3f4f6;
-  border: 2px solid #111827;
-  border-radius: 6px;
-  padding: 8px 12px;
-  cursor: pointer;
+  padding: 9px 12px;
 }
 
 .profile-dropdown {
@@ -88,26 +218,24 @@ input[type="password"] {
   top: calc(100% + 6px);
   width: 260px;
   background: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 8px;
+  border: 3px solid #111827;
+  border-radius: 12px;
   padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 4px;
   z-index: 500;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
 }
 
 .dropdown-item {
   width: 100%;
   text-align: left;
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
+  border-width: 2px;
+  border-radius: 10px;
   padding: 10px 12px;
   font-size: 15px;
   font-weight: 600;
-  cursor: pointer;
 }
 
 .dropdown-requests {
@@ -118,8 +246,8 @@ input[type="password"] {
 }
 
 .dropdown-request-item {
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border: 1px solid #9ca3af;
+  border-radius: 10px;
   padding: 8px;
   background: #f9fafb;
   display: flex;
@@ -144,20 +272,20 @@ input[type="password"] {
 .btn-mini-accept {
   padding: 6px 8px;
   font-size: 13px;
-  border-radius: 5px;
-  cursor: pointer;
+  border-radius: 8px;
+  border-width: 2px;
 }
 
 .btn-mini-reject {
   background: #fee2e2;
   color: #991b1b;
-  border: 1px solid #ef4444;
+  border-color: #ef4444;
 }
 
 .btn-mini-accept {
   background: #dcfce7;
   color: #166534;
-  border: 1px solid #16a34a;
+  border-color: #16a34a;
   font-weight: 700;
 }
 
@@ -200,7 +328,7 @@ input[type="password"] {
 }
 
 .medal-badge {
-  border: 1px solid #111827;
+  border: 2px solid #9ca3af;
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 13px;
@@ -216,8 +344,9 @@ input[type="password"] {
 }
 
 .friend-row {
-  border: 2px solid #111827;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #9ca3af;
+  border-radius: 12px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -239,10 +368,7 @@ input[type="password"] {
   padding: 4px 10px;
   font-size: 18px;
   line-height: 1;
-  background: #f3f4f6;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-  cursor: pointer;
+  border-width: 2px;
 }
 
 .friend-menu {
@@ -259,8 +385,7 @@ input[type="password"] {
   text-align: left;
   padding: 8px 10px;
   font-size: 14px;
-  border-radius: 6px;
-  cursor: pointer;
+  border-width: 2px;
 }
 
 .friend-menu-item.danger {
@@ -281,7 +406,8 @@ input[type="password"] {
   gap: 6px;
   padding: 6px;
   border: 1px dashed #6b7280;
-  border-radius: 6px;
+  border-radius: 10px;
+  background: #f9fafb;
 }
 
 .friend-menu-subitem {
@@ -297,12 +423,14 @@ input[type="password"] {
 }
 
 .card {
-  border: 2px solid #111827;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
 .card h2,
@@ -323,8 +451,9 @@ input[type="password"] {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border: 2px solid #d1d5db;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #9ca3af;
+  border-radius: 12px;
   padding: 10px;
   cursor: pointer;
 }
@@ -361,7 +490,8 @@ input[type="password"] {
   gap: 8px;
   padding: 8px 10px;
   border: 1px dashed #6b7280;
-  border-radius: 6px;
+  border-radius: 10px;
+  background: #f9fafb;
 }
 
 .flash-count-buttons {
@@ -374,6 +504,7 @@ input[type="password"] {
 .flash-count-btn {
   padding: 8px;
   font-size: 14px;
+  border-width: 2px;
 }
 
 .flash-count-btn.active {
@@ -419,7 +550,7 @@ input[type="password"] {
   margin: 4px 0 0 0;
   padding: 10px 12px;
   border: 2px solid #dc2626;
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fef2f2;
   color: #991b1b;
   font-size: 14px;
@@ -431,7 +562,7 @@ input[type="password"] {
   margin: 0;
   padding: 10px 12px;
   border: 2px solid #dc2626;
-  border-radius: 6px;
+  border-radius: 10px;
   background: #fef2f2;
   color: #991b1b;
   font-size: 15px;
@@ -446,10 +577,10 @@ input[type="password"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border: 2px solid #111827;
-  border-radius: 6px;
+  border: 2px solid var(--box-border);
+  border-radius: 10px;
   padding: 10px 12px;
-  background: #f9fafb;
+  background: #ffffff;
   font-weight: 700;
   font-size: 14px;
 }
@@ -457,13 +588,12 @@ input[type="password"] {
 .duel-room-tag {
   font-size: 12px;
   padding: 2px 6px;
-  border-radius: 4px;
+  border-radius: 6px;
   background: #111827;
   color: #ffffff;
 }
 
 .duel-round-info {
-  margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: #1d4ed8;
@@ -519,8 +649,9 @@ input[type="password"] {
 }
 
 .stats-card {
-  border: 2px solid #111827;
-  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
   padding: 14px;
   display: flex;
   flex-direction: column;
@@ -573,8 +704,8 @@ input[type="password"] {
   width: 100%;
   max-width: 380px;
   background: #ffffff;
-  border: 2px solid #111827;
-  border-radius: 8px;
+  border: 3px solid #111827;
+  border-radius: 14px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -602,16 +733,17 @@ input[type="password"] {
 .btn-danger {
   background: #dc2626;
   color: #ffffff;
-  border-color: #b91c1c;
+  border-color: #991b1b;
   font-weight: 700;
 }
 
 button:disabled {
-  background: #9ca3af;
-  color: #4b5563;
+  background: #e5e7eb;
+  color: #6b7280;
   border-color: #6b7280;
   cursor: not-allowed;
-  opacity: 0.75;
+  opacity: 0.85;
+  box-shadow: none;
 }
 
 .game-header {
@@ -622,14 +754,14 @@ button:disabled {
 }
 
 .diff-badge {
-  margin-left: 3ch;
+  margin-left: 12px;
   font-weight: 700;
   flex-shrink: 0;
 }
 
 .header-spacer {
   flex: 1 1 auto;
-  min-width: 12px;
+  min-width: 8px;
 }
 
 #q-category {
@@ -647,7 +779,7 @@ button:disabled {
 }
 
 .diff-dificil {
-  color: #ff0000;
+  color: #dc2626;
 }
 
 /* Contador debajo del título de la pregunta */
@@ -674,40 +806,42 @@ button:disabled {
 
 /* Botón de cantidad de preguntas seleccionado */
 .count-btn.active {
-  background: #6b7280;
+  background: #4b5563;
   color: #ffffff;
-  border-color: #374151;
+  border-color: #111827;
   font-weight: 700;
 }
 
 /* Feedback visual de respuestas */
 #q-options button:disabled {
   cursor: default;
-  opacity: 0.95;
+  opacity: 0.98;
 }
 
 #q-options button.is-correct {
   background: #16a34a;
   color: #ffffff;
-  border-color: #15803d;
+  border-color: #14532d;
   font-weight: 700;
 }
 
 #q-options button.is-wrong {
   background: #dc2626;
   color: #ffffff;
-  border-color: #ff0000;
+  border-color: #7f1d1d;
   font-weight: 700;
 }
 
 /* Ventana de resultados */
 .results-box {
-  border: 2px solid #111827;
+  background: #ffffff;
+  border: 2px solid var(--box-border);
   padding: 20px;
-  border-radius: 6px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
 #result-message {
