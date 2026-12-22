@@ -29,25 +29,58 @@
       <span id="home-username" class="username-badge"></span>
     </div>
     <button id="btn-go-setup">Partida</button>
-    <button id="btn-go-1v1" type="button">1v1</button>
+    <button id="btn-go-1v1" type="button">Duelo</button>
     <button disabled>En biblioteca (pronto)</button>
     <button id="btn-go-stats" type="button">Estadísticas</button>
     <button id="btn-go-settings" type="button">Configuración</button>
   </section>
 
   <section id="screen-1v1" class="screen hidden">
-    <h2>Duelo 1v1</h2>
+    <h2>Duelo</h2>
 
     <div class="card">
-      <h3>Crear sala</h3>
-      <label class="inline-field">
-        <span>Preguntas:</span>
-        <select id="duel-question-count">
-          <option value="5" selected>5</option>
-          <option value="10">10</option>
-          <option value="15">15</option>
-        </select>
-      </label>
+      <h3>Elige el modo de duelo</h3>
+      <div class="duel-modes" role="radiogroup" aria-label="Modo de duelo">
+        <label class="duel-mode-option is-selected">
+          <div class="duel-mode-left">
+            <input type="radio" name="duel-mode" value="clasico" checked />
+            <span class="duel-mode-name">Clásico</span>
+          </div>
+          <span class="duel-mode-desc">
+            Rondas individuales de 10 preguntas, quien acierte más preguntas, gana la ronda. El ganador será el primero en ganar 3 rondas.
+          </span>
+        </label>
+
+        <label class="duel-mode-option">
+          <div class="duel-mode-left">
+            <input type="radio" name="duel-mode" value="flash" />
+            <span class="duel-mode-name">Flash</span>
+          </div>
+          <span class="duel-mode-desc">
+            Misma pregunta en vivo para ambos: si fallas, ¡el rival se llevará el punto!
+          </span>
+        </label>
+
+        <div id="flash-count-box" class="flash-count-box hidden">
+          <span class="muted">Preguntas:</span>
+          <div class="flash-count-buttons">
+            <button type="button" class="flash-count-btn active" data-count="5">5</button>
+            <button type="button" class="flash-count-btn" data-count="10">10</button>
+            <button type="button" class="flash-count-btn" data-count="15">15</button>
+          </div>
+        </div>
+
+        <label class="duel-mode-option">
+          <div class="duel-mode-left">
+            <input type="radio" name="duel-mode" value="tanda" />
+            <span class="duel-mode-name">Tanda</span>
+          </div>
+          <span class="duel-mode-desc">
+            Tanda de penaltis de respuestas: el que más acierte en 5 respuestas, gana. Si hay empate, ¡muerte súbita hasta que uno pierda!
+          </span>
+        </label>
+      </div>
+
       <button id="btn-create-room" type="button">Crear sala</button>
       <div id="room-waiting-box" class="room-waiting hidden">
         <p class="room-code-label">Código de sala:</p>

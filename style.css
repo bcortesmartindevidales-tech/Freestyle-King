@@ -65,12 +65,76 @@ input[type="text"] {
   font-size: 18px;
 }
 
-.inline-field {
+/* Modos de Duelo */
+.duel-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.duel-mode-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  font-weight: 600;
+  gap: 10px;
+  border: 2px solid #d1d5db;
+  border-radius: 6px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+.duel-mode-option.is-selected {
+  border-color: #111827;
+  background: #f3f4f6;
+}
+
+.duel-mode-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.duel-mode-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.duel-mode-desc {
+  font-size: 11px;
+  line-height: 1.3;
+  color: #4b5563;
+  text-align: right;
+  max-width: 66%;
+}
+
+.flash-count-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px dashed #6b7280;
+  border-radius: 6px;
+}
+
+.flash-count-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 65%;
+}
+
+.flash-count-btn {
+  padding: 8px;
+  font-size: 14px;
+}
+
+.flash-count-btn.active {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+  font-weight: 700;
 }
 
 .room-waiting {
