@@ -86,6 +86,30 @@
     ],
     "answer": 0
   }, {
+    "id": 13,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS Argentina 2019, Nacho le dijo a Trueno: 'Mi papá me abandonó, y te digo la verdad. A vos tu viejo te educó, hasta te enseñó a hablar, _''",
+    "options": [
+      "y ni así mi nivel vos lo podés alcanzar",
+      "yo de chico soy mi ejemplo de un hombre de verdad",
+      "eso me hace ser el doble de agradecido con mamá",
+      "pero dime, sin él, ¿tu quién eres en verdad?"
+    ],
+    "answer": 1
+  }, {
+    "id": 14,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En la final de RB España 2024, Gazir le dijo a Alek: 'Tengo estudiadas todas las posibiliades, _'",
+    "options": [
+      "y de que tú ganes no hay opciones reales",
+      "y en todas ellas le dejo en pañales",
+      "pero las respuestas las tiene estudiadas Alek",
+      "y en ninguna de ellas el campeón es Alek"
+    ],
+    "answer": 3
+  }, {
     "id": 21,
     "category": "completar_rima",
     "difficulty": "dificil",
@@ -449,7 +473,7 @@
     "id": 54,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿Quién le dijo a Walls 'Hola, yo soy Walls, estoy en mi ciudad, pero esto es FMS así que yo soy el local'",
+    "question": "¿Quién le dijo a Walls: 'Hola, yo soy Walls, estoy en mi ciudad, pero esto es FMS así que yo soy el local'?",
     "options": [
       "Chuty",
       "Gazir",
@@ -481,6 +505,78 @@
       "FMS Inter"
     ],
     "answer": 3
+  }, {
+    "id": 57,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Kaiser: 'Cuéntales la verdad, tus seguidores no es real, la mitad de tus seguidores viven en Afganistán'?",
+    "options": [
+      "El Menor",
+      "Nitro",
+      "Drose",
+      "Metalingüística"
+    ],
+    "answer": 0
+  }, {
+    "id": 58,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Zticma: '¿Cómo se llama tu liga?: Aczino y sus acompañantes'?",
+    "options": [
+      "Nitro",
+      "Kaiser",
+      "Papo",
+      "Mecha"
+    ],
+    "answer": 1
+  }, {
+    "id": 59,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dedicó un minuto entero a Strike haciendo rimas con su nombre?",
+    "options": [
+      "Nekroos",
+      "Almendrades",
+      "Zasko Master",
+      "Jaze"
+    ],
+    "answer": 3
+  }, {
+    "id": 71,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién dijo en semis de RB México 2022 contra Yoiker: 'No es el club de la pelea: No le den el balón a Pelé, ahh'?",
+    "options": [
+      "Skiper",
+      "KG",
+      "Rapder",
+      "Garza"
+    ],
+    "answer": 3
+  }, {
+    "id": 72,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién hizo un hard mode entero rimando con -one, con rimas como '¿Sabes por qué hablas mucho? Porque presumes de cartucho sin tener las municiones'?",
+    "options": [
+      "Papo",
+      "Teorema",
+      "Zasko Master",
+      "Replik"
+    ],
+    "answer": 3
+  }, {
+    "id": 73,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dijo a Rapder, en la temática filosofía,'y tú estás perdiendo contra el descarte de René'?",
+    "options": [
+      "Chuty",
+      "Lobo Estepario",
+      "RC",
+      "Aczino"
+    ],
+    "answer": 0
   }, {
     "id": 76,
     "category": "quien_lo_hizo",
@@ -530,6 +626,30 @@
     ],
     "answer": 1
   }, {
+    "id": 80,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién hizo el paso del robot contra Pepe Grillo en la RB Inter de 2018?",
+    "options": [
+      "Letra",
+      "Valles-T",
+      "Wos",
+      "Kaiser"
+    ],
+    "answer": 1
+  }, {
+    "id": 79,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién se puso a dar toques con una calavera de juguete como si fuera un balón en un round de objetos?",
+    "options": [
+      "Kaiser",
+      "Aczino",
+      "Valles-T",
+      "Tata"
+    ],
+    "answer": 1
+  }, {
     "id": 86,
     "category": "quien_lo_hizo",
     "difficulty": "medio",
@@ -565,6 +685,18 @@
       "Dtoke"
     ],
     "answer": 3
+  }, {
+    "id": 96,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿Quién se bajó los pantalones y enseñó el culo delante de Chuty durante una batalla?",
+    "options": [
+      "Arkano",
+      "Navas",
+      "Mr Ego",
+      "Jony Beltrán"
+    ],
+    "answer": 2
   }, {
     "id": 101,
     "category": "curiosidades",
@@ -674,7 +806,7 @@
     ],
     "answer": 1
   }, {
-    "id": 116,
+    "id": 121,
     "category": "curiosidades",
     "difficulty": "dificil",
     "question": "¿Por qué Carpediem no pudo ir a la RB Inter 2023 a pesar de haber clasificado?",
@@ -685,5 +817,29 @@
       "Por tener un examen de la universidad"
     ],
     "answer": 2
+  }, {
+    "id": 122,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Cuál era un argumento recurrente en FMS Argentina 2019 para atacar a Sub?",
+    "options": [
+      "Que su padre es policía",
+      "Que tenía muchas rimas repetidas",
+      "Que su novia le puso los cuernos con Mecha",
+      "Que era un pechofrío"
+    ],
+    "answer": 0
+  }, {
+    "id": 123,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Por qué a Aczino se le pudo ver sobre la tarima con un bastón en los años 2024-25?",
+    "options": [
+      "Por un accidente de tráfico",
+      "Por una lesión muscular grave haciendo deporte",
+      "Por una enfermedad de transmisión sexual",
+      "Por una operación de la espalda por hernias discales"
+    ],
+    "answer": 3
   }
 ]
