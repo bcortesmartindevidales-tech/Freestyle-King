@@ -16,7 +16,8 @@ body {
   display: none !important;
 }
 
-button {
+button,
+select {
   padding: 12px;
   font-size: 16px;
 }
@@ -58,9 +59,79 @@ input[type="text"] {
   gap: 12px;
 }
 
-.card h2 {
+.card h2,
+.card h3 {
   margin: 0;
   font-size: 18px;
+}
+
+.inline-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.room-waiting {
+  border-top: 1px solid #d1d5db;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.room-code-label {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.room-code {
+  margin: 4px 0;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 4px;
+}
+
+.muted {
+  margin: 0;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.error-text {
+  margin: 0;
+  font-size: 14px;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* Marcador 1v1 */
+.duel-scoreboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 2px solid #111827;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #f9fafb;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.duel-room-tag {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #111827;
+  color: #ffffff;
+}
+
+.duel-round-info {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d4ed8;
 }
 
 /* Pantalla de estadísticas */
@@ -159,7 +230,7 @@ button:disabled {
 }
 
 .diff-badge {
-  margin-left: 3ch; /* ~3 espacios a la derecha de 1/10 */
+  margin-left: 3ch;
   font-weight: 700;
   flex-shrink: 0;
 }

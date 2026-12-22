@@ -61,6 +61,18 @@
       "Aczino, incluso el peor de ellos te da mil vueltas"
     ],
     "answer": 0
+  },  {
+    "id": 6,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la final de FMS Inter 2021, Gazir le dice a Tirpa: 'Me llamó enano antes, me parece, tu eres más alto y tú creces, _'",
+    "options": [
+      "Pero siempre acabo siendo yo el más alto en la FMS",
+      "Pero torres más altas han caído y hoy estamos a 11-S",
+      "pero este enano hace en horas lo que el gigante en meses",
+      "pero si pretendías ganarme por lo menos no te las pienses"
+    ],
+    "answer": 1
   }, {
     "id": 11,
     "category": "completar_rima",
@@ -504,7 +516,7 @@
       "RB Inter",
       "FMS Inter"
     ],
-    "answer": 3
+    "answer": 0
   }, {
     "id": 57,
     "category": "quien_lo_dijo",
@@ -535,12 +547,72 @@
     "difficulty": "facil",
     "question": "¿Quién le dedicó un minuto entero a Strike haciendo rimas con su nombre?",
     "options": [
-      "Nekroos",
+      "Skill",
       "Almendrades",
       "Zasko Master",
       "Jaze"
     ],
     "answer": 3
+  }, {
+    "id": 60,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Skone, en una jornada de FMS México 2026: 'Solo chistes de negros, porque ser negro está mal, hasta que celebras la Eurocopa que ganó Lamine Yamal'?",
+    "options": [
+      "Ghetto",
+      "Marithea",
+      "Fat Tony",
+      "Jony Beltrán"
+    ],
+    "answer": 3
+  }, {
+    "id": 61,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién dijo esta rima: 'Me dice viejo, que ya no puedo rapear, pero todos lo intentan y no me pueden sacar?",
+    "options": [
+      "Invert",
+      "Dtoke",
+      "Skone",
+      "Papo"
+    ],
+    "answer": 1
+  }, {
+    "id": 62,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién dijo 'Si fardas tanto de decir la verdad, algún día te arrepentirías, porque la verdad se vuelve crueldad cuando carece de empatía?",
+    "options": [
+      "Sweet Pain",
+      "Walls",
+      "Teorema",
+      "Replik"
+    ],
+    "answer": 1
+  }, {
+    "id": 63,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién dijo 'Que me juzgues por fumar es triste, solo Dios puede juzgarme y ni siquiera sé si existe'?",
+    "options": [
+      "Zasko Master",
+      "Teorema",
+      "Sweet Pain",
+      "Walls"
+    ],
+    "answer": 0
+  }, {
+    "id": 64,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Papo: '¿No pensaste en apodarte la bestia de la reciclada?'?",
+    "options": [
+      "Wos",
+      "Sub",
+      "MKS",
+      "Trueno"
+    ],
+    "answer": 1
   }, {
     "id": 71,
     "category": "quien_lo_dijo",
@@ -577,6 +649,30 @@
       "Aczino"
     ],
     "answer": 0
+  }, {
+    "id": 74,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Qué freestyler dijo, en el relleno de una intervención, 'jajajaja en la instrumental' dos veces seguidas?",
+    "options": [
+      "Kaiser",
+      "Force",
+      "Klan",
+      "Dtoke"
+    ],
+    "answer": 0
+  }, {
+    "id": 75,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dijo a Chuty: 'Tu propia gente te calla todo el tiempo, hasta los curas son ateos si ven a Dios mintiendo'?",
+    "options": [
+      "Sweet Pain",
+      "Larrix",
+      "Gazir",
+      "Aczino"
+    ],
+    "answer": 2
   }, {
     "id": 76,
     "category": "quien_lo_hizo",
@@ -638,17 +734,17 @@
     ],
     "answer": 1
   }, {
-    "id": 79,
+    "id": 81,
     "category": "quien_lo_hizo",
     "difficulty": "facil",
-    "question": "¿Quién se puso a dar toques con una calavera de juguete como si fuera un balón en un round de objetos?",
+    "question": "¿Quién se sentó en la silla de ruedas de Urko en mitad de la batalla y dijo 'El que se fue a Barranquilla, perdió su silla'?",
     "options": [
-      "Kaiser",
-      "Aczino",
+      "Larrix",
+      "Marithea",
       "Valles-T",
-      "Tata"
+      "Lokillo"
     ],
-    "answer": 1
+    "answer": 3
   }, {
     "id": 86,
     "category": "quien_lo_hizo",
@@ -686,6 +782,18 @@
     ],
     "answer": 3
   }, {
+    "id": 89,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién le propinó una patada en el pecho a Larrix en mitad de una batalla de FMS?",
+    "options": [
+      "Dtoke",
+      "Klan",
+      "Papo",
+      "Cacha"
+    ],
+    "answer": 2
+  },{
     "id": 96,
     "category": "quien_lo_hizo",
     "difficulty": "dificil",
@@ -697,6 +805,18 @@
       "Jony Beltrán"
     ],
     "answer": 2
+  }, {
+    "id": 97,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "Cuando Misionero se disculpó por no dejar intervenir a otro host y este host le respondió recriminándole en lugar de aceptar las disculpas, ¿de qué host estamos hablando?",
+    "options": [
+      "Bekaesh",
+      "Serko Fu",
+      "Queen Mary",
+      "Cayu"
+    ],
+    "answer": 3
   }, {
     "id": 101,
     "category": "curiosidades",
@@ -770,6 +890,18 @@
     ],
     "answer": 3
   }, {
+    "id": 107,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Por qué Chuty y Gazir comparten el título de RB Inter 2024?",
+    "options": [
+      "Es simbólico, porque son amigos y no querían que hubiera un perdedor",
+      "Por un error al contar los votos del jurado",
+      "Porque la final se tuvo que suspender",
+      "Porque es un campeonato en parejas"
+    ],
+    "answer": 1
+  }, {
     "id": 111,
     "category": "curiosidades",
     "difficulty": "medio",
@@ -803,6 +935,30 @@
       "Porque dejó el micrófono en el suelo",
       "Porque le acusó de tener conversaciones con menores",
       "Porque le empujó en mitad de la batalla"
+    ],
+    "answer": 1
+  }, {
+    "id": 114,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Qué marca de bebidas energéticas patrocina a la competencia Fu?",
+    "options": [
+      "Monster",
+      "Red Bull",
+      "Eneryeti",
+      "Burn"
+    ],
+    "answer": 0
+  }, {
+    "id": 115,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Por saber hacer qué recurso es famoso Kodigo?",
+    "options": [
+      "Breakdance",
+      "Deletrear",
+      "Hablar en inglés",
+      "Métricas"
     ],
     "answer": 1
   }, {

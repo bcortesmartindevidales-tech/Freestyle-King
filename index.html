@@ -29,10 +29,47 @@
       <span id="home-username" class="username-badge"></span>
     </div>
     <button id="btn-go-setup">Partida</button>
-    <button disabled>1v1 (pronto)</button>
+    <button id="btn-go-1v1" type="button">1v1</button>
     <button disabled>En biblioteca (pronto)</button>
     <button id="btn-go-stats" type="button">Estadísticas</button>
     <button id="btn-go-settings" type="button">Configuración</button>
+  </section>
+
+  <section id="screen-1v1" class="screen hidden">
+    <h2>Duelo 1v1</h2>
+
+    <div class="card">
+      <h3>Crear sala</h3>
+      <label class="inline-field">
+        <span>Preguntas:</span>
+        <select id="duel-question-count">
+          <option value="5" selected>5</option>
+          <option value="10">10</option>
+          <option value="15">15</option>
+        </select>
+      </label>
+      <button id="btn-create-room" type="button">Crear sala</button>
+      <div id="room-waiting-box" class="room-waiting hidden">
+        <p class="room-code-label">Código de sala:</p>
+        <p id="room-code-display" class="room-code">------</p>
+        <p id="room-status-text" class="muted">Esperando a que se una el rival...</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Unirse con código</h3>
+      <input
+        id="input-join-code"
+        type="text"
+        placeholder="Ej. K7P2M9"
+        maxlength="8"
+        autocomplete="off"
+      />
+      <button id="btn-join-room" type="button" disabled>Entrar a sala</button>
+      <p id="join-error-text" class="error-text hidden"></p>
+    </div>
+
+    <button id="btn-1v1-back" type="button">Atrás</button>
   </section>
 
   <section id="screen-stats" class="screen hidden">
@@ -80,6 +117,11 @@
   </section>
 
   <section id="screen-game" class="screen hidden">
+    <div id="duel-scoreboard" class="duel-scoreboard hidden">
+      <span id="duel-p1">Jugador 1: 0</span>
+      <span id="duel-room-tag" class="duel-room-tag">Sala</span>
+      <span id="duel-p2">Esperando: 0</span>
+    </div>
     <div class="game-header">
       <span id="progress">1/5</span>
       <span id="q-difficulty" class="diff-badge">Fácil</span>
@@ -90,6 +132,7 @@
     <div class="timer-row">
       <span id="q-timer" class="q-timer">20</span>
     </div>
+    <p id="duel-round-info" class="duel-round-info hidden"></p>
     <div id="q-options"></div>
     <button id="btn-quit" type="button">Salir</button>
   </section>
@@ -133,6 +176,9 @@
     </div>
   </div>
 
+  <!-- Firebase Realtime Database (compat para GitHub Pages sin bundler) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
