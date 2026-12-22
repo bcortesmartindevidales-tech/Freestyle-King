@@ -210,7 +210,7 @@ input[type="text"] {
   color: #1d4ed8;
 }
 
-/* Resumen de ronda Clásico */
+/* Resumen de ronda Clásico / Intros */
 .round-summary-box {
   text-align: center;
 }
@@ -225,6 +225,19 @@ input[type="text"] {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
+}
+
+.flash-intro-box {
+  gap: 16px;
+  padding: 28px 20px;
+}
+
+.flash-countdown {
+  margin: 8px 0 0 0;
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #111827;
 }
 
 .round-summary-actions {

@@ -37,8 +37,13 @@ let offsetListener = null;
 let serverTimeOffset = 0;
 let disconnectCheckInterval = null;
 let lastRenderedDuelKey = null;
+let pendingClasicoKey = null;
 let duelAdvanceTimeout = null;
 let introAutoStartTimeout = null;
+let flashCountdownTimers = [];
+let flashIntroStartedKey = null;
+let rematchAcceptedTimeout = null;
+let rematchAcceptedKey = null;
 let selectedDuelMode = "clasico";
 let flashQuestionCount = 5;
 let duelResultRecordedForMatch = false;
@@ -49,6 +54,9 @@ let rematchInProgress = false;
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
+const FLASH_INTRO_TOTAL_MS = 4000;
+const FLASH_TIME_LABEL_MS = 500;
+const REMATCH_ACCEPTED_MS = 1200;
 const FEEDBACK_DELAY_MS = 1200;
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
@@ -89,6 +97,7 @@ const screens = {
   settings: document.getElementById("screen-settings"),
   setup: document.getElementById("screen-setup"),
   clasicoIntro: document.getElementById("screen-clasico-intro"),
+  flashIntro: document.getElementById("screen-flash-intro"),
   game: document.getElementById("screen-game"),
   roundSummary: document.getElementById("screen-round-summary"),
   results: document.getElementById("screen-results"),
@@ -127,6 +136,8 @@ const duelRoomTagEl = document.getElementById("duel-room-tag");
 const duelRoundInfoEl = document.getElementById("duel-round-info");
 
 const clasicoIntroMatchupEl = document.getElementById("clasico-intro-matchup");
+const flashIntroMatchupEl = document.getElementById("flash-intro-matchup");
+const flashIntroCountdownEl = document.getElementById("flash-intro-countdown");
 
 const roundMatchScoreEl = document.getElementById("round-match-score");
 const roundWinnerTextEl = document.getElementById("round-winner-text");
@@ -140,6 +151,7 @@ const duelResultsActionsEl = document.getElementById("duel-results-actions");
 const btnDuelHomeEl = document.getElementById("btn-duel-home");
 const btnDuelAddFriendEl = document.getElementById("btn-duel-add-friend");
 const btnDuelRematchEl = document.getElementById("btn-duel-rematch");
+const duelRematchStatusEl = document.getElementById("duel-rematch-status");
 
 const modalChangeName = document.getElementById("modal-change-name");
 const inputNewUsername = document.getElementById("input-new-username");
@@ -495,6 +507,17 @@ function clearIntroTimer() {
     clearTimeout(introAutoStartTimeout);
     introAutoStartTimeout = null;
   }
+  if (flashCountdownTimers.length > 0) {
+    flashCountdownTimers.forEach(id => clearTimeout(id));
+    flashCountdownTimers = [];
+  }
+}
+
+function clearRematchTimer() {
+  if (rematchAcceptedTimeout !== null) {
+    clearTimeout(rematchAcceptedTimeout);
+    rematchAcceptedTimeout = null;
+  }
 }
 
 function clearQuestionTimer() {
@@ -538,6 +561,7 @@ function startQuestionTimer(normDiff, onExpire, persistKey = null) {
 
 function cleanupDuelSubscription() {
   clearIntroTimer();
+  clearRematchTimer();
   if (roomRef && roomListener) {
     roomRef.off("value", roomListener);
   }
@@ -558,6 +582,9 @@ function cleanupDuelSubscription() {
   offsetRef = null;
   offsetListener = null;
   lastRenderedDuelKey = null;
+  pendingClasicoKey = null;
+  flashIntroStartedKey = null;
+  rematchAcceptedKey = null;
   latestRoomSnapshot = null;
   duelResultRecordedForMatch = false;
   roundTransitionKey = null;
@@ -568,13 +595,20 @@ function resetDuelSession(clearStorage = true) {
   isIntentionalDuelExit = true;
   const activeRoomRef = roomRef;
   const activeRole = duelRole;
+  const wasFinished = latestRoomSnapshot?.status === "finished";
 
   if (activeRoomRef && activeRole && clearStorage) {
-    activeRoomRef.child(`presence/${activeRole}`).set({
-      online: false,
-      disconnectedAt: getEstimatedServerNow(),
-      left: true,
-    }).catch(() => {});
+    const updates = {
+      [`presence/${activeRole}`]: {
+        online: false,
+        disconnectedAt: getEstimatedServerNow(),
+        left: true,
+      },
+    };
+    if (wasFinished) {
+      updates.rematchDeclinedBy = activeRole;
+    }
+    activeRoomRef.update(updates).catch(() => {});
   }
 
   cleanupDuelSubscription();
@@ -720,35 +754,19 @@ btnDuelAddFriendEl.onclick = () => {
 
 btnDuelRematchEl.onclick = () => {
   if (!roomRef || !duelRole || !latestRoomSnapshot || rematchInProgress) return;
-  const mode = latestRoomSnapshot.mode || "flash";
-  const hostName = latestRoomSnapshot.host?.name || "Host";
-  const guestName = latestRoomSnapshot.guest?.name || "Invitado";
-  const qCount = Number(latestRoomSnapshot.questionsCount) || flashQuestionCount || 5;
+  if (latestRoomSnapshot.rematchDeclinedBy) return;
 
   rematchInProgress = true;
-  duelResultRecordedForMatch = false;
-  lastRenderedDuelKey = null;
-  clearPersistedQuestionTimer();
   btnDuelRematchEl.disabled = true;
-
-  if (duelRole === "host") {
-    const freshRoom = buildInitialRoomPayload(mode, hostName, qCount);
-    freshRoom.guest = { name: guestName, score: 0 };
-    freshRoom.status = mode === "clasico" ? "intro" : "playing";
-    freshRoom.presence = {
-      host: { online: true, disconnectedAt: null, left: false },
-      guest: { online: true, disconnectedAt: null, left: false },
-    };
-    roomRef.set(freshRoom).finally(() => {
-      rematchInProgress = false;
-      btnDuelRematchEl.disabled = false;
-    });
-  } else {
-    roomRef.child("rematchReady/guest").set(true).finally(() => {
-      rematchInProgress = false;
-      btnDuelRematchEl.disabled = false;
-    });
+  if (duelRematchStatusEl) {
+    duelRematchStatusEl.textContent = "Esperando al otro jugador...";
+    duelRematchStatusEl.classList.remove("hidden");
   }
+
+  roomRef.child(`rematchReady/${duelRole}`).set(true).catch(() => {
+    rematchInProgress = false;
+    btnDuelRematchEl.disabled = false;
+  });
 };
 
 // Configuración: Cambiar nombre de usuario
@@ -839,6 +857,7 @@ function buildInitialRoomPayload(mode, hostName, flashCount) {
     mode,
     status: "waiting",
     createdAt: Date.now(),
+    matchCycle: 1,
     questionsCount: flashCount,
     host: { name: hostName, score: 0 },
     guest: null,
@@ -847,6 +866,7 @@ function buildInitialRoomPayload(mode, hostName, flashCount) {
       guest: { online: false, disconnectedAt: null, left: false },
     },
     rematchReady: { host: false, guest: false },
+    rematchDeclinedBy: null,
   };
 
   if (mode === "clasico") {
@@ -963,6 +983,113 @@ function setupPresenceHandlers(code, role) {
   }, 1500);
 }
 
+function handleDuelFinishedRoom(room) {
+  const mode = room.mode || "flash";
+  const rivalRole = duelRole === "host" ? "guest" : "host";
+  const rivalName = room[rivalRole]?.name || "Rival";
+  const myName = room[duelRole]?.name || "Tú";
+
+  let myVal = 0;
+  let rivalVal = 0;
+  let label = "Marcador final";
+  let msg = "Empate";
+  let won = false;
+
+  if (mode === "clasico") {
+    myVal = Number(room.roundWins?.[duelRole]) || 0;
+    rivalVal = Number(room.roundWins?.[rivalRole]) || 0;
+    label = "Rondas ganadas";
+  } else {
+    myVal = Number(room[duelRole]?.score) || 0;
+    rivalVal = Number(room[rivalRole]?.score) || 0;
+  }
+
+  if (myVal > rivalVal) {
+    msg = `¡${myName} se lleva la partida!`;
+    won = true;
+  } else if (rivalVal > myVal) {
+    msg = `¡${rivalName} se lleva la partida!`;
+  }
+
+  recordDuelMatchResult(mode, won);
+
+  soloResultsActionsEl.classList.add("hidden");
+  duelResultsActionsEl.classList.remove("hidden");
+  btnQuitEl.classList.remove("hidden");
+
+  document.getElementById("result-message").textContent = msg;
+  document.getElementById("result-score").textContent = `${label}: ${myVal} - ${rivalVal}`;
+
+  const declinedBy = room.rematchDeclinedBy || (room.presence?.[rivalRole]?.left ? rivalRole : null);
+  const ready = room.rematchReady || {};
+  const iAmReady = Boolean(ready[duelRole]);
+  const bothReady = Boolean(ready.host && ready.guest);
+  const cycle = Number(room.matchCycle) || 1;
+
+  if (declinedBy && declinedBy !== duelRole) {
+    clearRematchTimer();
+    rematchInProgress = false;
+    btnDuelRematchEl.disabled = true;
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = `${rivalName} ha abandonado la sala`;
+      duelRematchStatusEl.classList.remove("hidden");
+    }
+  } else if (bothReady) {
+    btnDuelRematchEl.disabled = true;
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = "¡Duelo aceptado!";
+      duelRematchStatusEl.classList.remove("hidden");
+    }
+
+    const acceptKey = `rematch-${cycle}`;
+    if (rematchAcceptedKey !== acceptKey) {
+      rematchAcceptedKey = acceptKey;
+      clearRematchTimer();
+      rematchAcceptedTimeout = window.setTimeout(() => {
+        rematchAcceptedTimeout = null;
+        rematchInProgress = false;
+        duelResultRecordedForMatch = false;
+        lastRenderedDuelKey = null;
+        pendingClasicoKey = null;
+        flashIntroStartedKey = null;
+        roundTransitionKey = null;
+        clearPersistedQuestionTimer();
+
+        if (duelRole === "host" && roomRef) {
+          const hostName = room.host?.name || "Host";
+          const guestName = room.guest?.name || "Invitado";
+          const qCount = Number(room.questionsCount) || flashQuestionCount || 5;
+          const freshRoom = buildInitialRoomPayload(mode, hostName, qCount);
+          freshRoom.matchCycle = cycle + 1;
+          freshRoom.guest = { name: guestName, score: 0 };
+          freshRoom.status = mode === "clasico" ? "intro" : mode === "flash" ? "flash_intro" : "playing";
+          freshRoom.presence = {
+            host: { online: true, disconnectedAt: null, left: false },
+            guest: { online: true, disconnectedAt: null, left: false },
+          };
+          roomRef.set(freshRoom).catch(() => {});
+        }
+      }, REMATCH_ACCEPTED_MS);
+    }
+  } else if (iAmReady) {
+    btnDuelRematchEl.disabled = true;
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = "Esperando al otro jugador...";
+      duelRematchStatusEl.classList.remove("hidden");
+    }
+  } else {
+    btnDuelRematchEl.disabled = rematchInProgress;
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = "";
+      duelRematchStatusEl.classList.add("hidden");
+    }
+  }
+
+  if (screens.results && screens.results.classList.contains("hidden")) {
+    showScreen("results");
+  }
+}
+
 function subscribeToRoom(code, isReconnecting = false) {
   cleanupDuelSubscription();
   isIntentionalDuelExit = false;
@@ -983,7 +1110,12 @@ function subscribeToRoom(code, isReconnecting = false) {
     }
     latestRoomSnapshot = room;
 
-    if (room.status === "disconnected") {
+    const rivalRole = duelRole === "host" ? "guest" : "host";
+    const rivalLeftOnResults =
+      room.status === "finished" &&
+      (room.rematchDeclinedBy === rivalRole || room.presence?.[rivalRole]?.left);
+
+    if (room.status === "disconnected" && !rivalLeftOnResults) {
       const disconnectedBy = room.disconnectedBy;
       const iDisconnected = disconnectedBy === duelRole;
       resetDuelSession(true);
@@ -1028,6 +1160,12 @@ function subscribeToRoom(code, isReconnecting = false) {
       return;
     }
 
+    if (room.status === "flash_intro") {
+      roundTransitionKey = null;
+      renderFlashIntro(room);
+      return;
+    }
+
     if (room.status === "round_summary") {
       clearIntroTimer();
       clearQuestionTimer();
@@ -1055,47 +1193,12 @@ function subscribeToRoom(code, isReconnecting = false) {
       return;
     }
 
-    if (room.status === "finished") {
+    if (room.status === "finished" || rivalLeftOnResults) {
       clearIntroTimer();
       clearQuestionTimer();
       clearNextTimer();
       clearPersistedQuestionTimer();
-      btnQuitEl.classList.remove("hidden");
-      const rivalRole = duelRole === "host" ? "guest" : "host";
-      const rivalName = room[rivalRole]?.name || "Rival";
-      const myName = room[duelRole]?.name || "Tú";
-
-      let myVal = 0;
-      let rivalVal = 0;
-      let label = "Marcador final";
-      let msg = "Empate";
-      let won = false;
-
-      if (mode === "clasico") {
-        myVal = Number(room.roundWins?.[duelRole]) || 0;
-        rivalVal = Number(room.roundWins?.[rivalRole]) || 0;
-        label = "Rondas ganadas";
-      } else {
-        myVal = Number(room[duelRole]?.score) || 0;
-        rivalVal = Number(room[rivalRole]?.score) || 0;
-      }
-
-      if (myVal > rivalVal) {
-        msg = `¡${myName} se lleva la partida!`;
-        won = true;
-      } else if (rivalVal > myVal) {
-        msg = `¡${rivalName} se lleva la partida!`;
-      }
-
-      recordDuelMatchResult(mode, won);
-
-      soloResultsActionsEl.classList.add("hidden");
-      duelResultsActionsEl.classList.remove("hidden");
-      btnDuelRematchEl.disabled = rematchInProgress;
-
-      document.getElementById("result-message").textContent = msg;
-      document.getElementById("result-score").textContent = `${label}: ${myVal} - ${rivalVal}`;
-      showScreen("results");
+      handleDuelFinishedRoom(room);
     }
   };
 
@@ -1147,7 +1250,7 @@ btnJoinRoom.onclick = () => {
     duelRole = "guest";
     duelResultRecordedForMatch = false;
     clearPersistedQuestionTimer();
-    const nextStatus = room.mode === "clasico" ? "intro" : "playing";
+    const nextStatus = room.mode === "clasico" ? "intro" : room.mode === "flash" ? "flash_intro" : "playing";
 
     targetRef.update({
       guest: { name: username, score: 0 },
@@ -1176,8 +1279,54 @@ function renderClasicoIntro(room) {
       introAutoStartTimeout = null;
       if (!roomRef) return;
       lastRenderedDuelKey = null;
+      pendingClasicoKey = null;
       roomRef.update({ status: "playing" });
     }, INTRO_AUTO_START_MS);
+  }
+}
+
+// --- Intro Duelo Flash (4 segundos: 3, 2, 1 y ¡Tiempo! 0.5s) ---
+function renderFlashIntro(room) {
+  const hostName = room.host?.name || "Host";
+  const guestName = room.guest?.name || "Invitado";
+  if (flashIntroMatchupEl) {
+    flashIntroMatchupEl.textContent = `${hostName} vs ${guestName}`;
+  }
+
+  if (screens.flashIntro && screens.flashIntro.classList.contains("hidden")) {
+    showScreen("flashIntro");
+  }
+
+  const cycle = Number(room.matchCycle) || 1;
+  const introKey = `flash-intro-${cycle}`;
+  if (flashIntroStartedKey === introKey) return;
+  flashIntroStartedKey = introKey;
+
+  clearIntroTimer();
+  const countdownDuration = Math.max(1000, FLASH_INTRO_TOTAL_MS - FLASH_TIME_LABEL_MS); // 3500ms
+  const stepMs = countdownDuration / 3; // ~1166.67ms
+
+  if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "3";
+
+  flashCountdownTimers.push(
+    window.setTimeout(() => {
+      if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "2";
+    }, stepMs),
+    window.setTimeout(() => {
+      if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "1";
+    }, stepMs * 2),
+    window.setTimeout(() => {
+      if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "¡Tiempo!";
+    }, countdownDuration)
+  );
+
+  if (duelRole === "host") {
+    introAutoStartTimeout = window.setTimeout(() => {
+      introAutoStartTimeout = null;
+      if (!roomRef) return;
+      lastRenderedDuelKey = null;
+      roomRef.update({ status: "playing" });
+    }, FLASH_INTRO_TOTAL_MS);
   }
 }
 
@@ -1240,6 +1389,7 @@ function handleClasicoRoomUpdate(room) {
   }
 
   if (myProg.finished) {
+    pendingClasicoKey = null;
     clearQuestionTimer();
     clearPersistedQuestionTimer();
     duelRoundInfoEl.textContent = `Ronda ${roundIndex + 1}: ${myProg.correct}/${questionsPerRound} aciertos. Esperando al rival...`;
@@ -1249,6 +1399,15 @@ function handleClasicoRoomUpdate(room) {
   }
 
   const key = `clasico-${roundIndex}-${myProg.qIndex}`;
+
+  // Si ya enviamos la respuesta de esta pregunta y esperamos el eco de Firebase, no re-renderizar
+  if (pendingClasicoKey === key) {
+    return;
+  }
+  if (pendingClasicoKey && pendingClasicoKey !== key) {
+    pendingClasicoKey = null;
+  }
+
   if (key !== lastRenderedDuelKey || questionTimerInterval === null) {
     lastRenderedDuelKey = key;
     index = Number(myProg.qIndex) || 0;
@@ -1307,6 +1466,7 @@ function renderClasicoRoundSummary(room) {
       });
     } else {
       lastRenderedDuelKey = null;
+      pendingClasicoKey = null;
       clearPersistedQuestionTimer();
       roomRef.update({
         roundIndex: nextRoundIndex,
@@ -1372,6 +1532,7 @@ function renderClasicoQuestion(room, myProg, persistKey) {
   const finishQuestion = isCorrect => {
     if (resolved) return;
     resolved = true;
+    pendingClasicoKey = persistKey;
     clearQuestionTimer();
     clearPersistedQuestionTimer();
     optionButtons.forEach(b => { b.disabled = true; });
@@ -1387,6 +1548,8 @@ function renderClasicoQuestion(room, myProg, persistKey) {
         qIndex: nextQIndex,
         correct: nextCorrect,
         finished: isFinished,
+      }).catch(() => {
+        pendingClasicoKey = null;
       });
     }, FEEDBACK_DELAY_MS);
   };
