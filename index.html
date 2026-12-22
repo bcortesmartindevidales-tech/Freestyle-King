@@ -170,13 +170,31 @@
     <button id="btn-quit" type="button">Salir</button>
   </section>
 
+  <section id="screen-round-summary" class="screen hidden">
+    <h2>Fin de ronda</h2>
+    <div class="results-box round-summary-box">
+      <p id="round-match-score" class="round-match-score">jugador1 0-0 jugador2</p>
+      <p id="round-winner-text" class="round-winner-text">¡Jugador 1 se lleva la ronda 1!</p>
+      <p id="round-detail-score" class="muted">Resultado de la ronda: 0-0</p>
+    </div>
+    <button id="btn-round-continue" type="button">Continuar</button>
+    <p id="round-waiting-text" class="muted hidden">Esperando al otro jugador...</p>
+  </section>
+
   <section id="screen-results" class="screen hidden">
     <h2>Resultados</h2>
     <div class="results-box">
       <p id="result-message">¡Bien hecho!</p>
       <p id="result-score">Respuestas correctas: 0/0</p>
     </div>
-    <button id="btn-results-home" type="button">Volver al inicio</button>
+    <div id="solo-results-actions">
+      <button id="btn-results-home" type="button">Volver al inicio</button>
+    </div>
+    <div id="duel-results-actions" class="duel-results-actions hidden">
+      <button id="btn-duel-home" type="button">Volver a inicio</button>
+      <button id="btn-duel-add-friend" type="button">Añadir a amigos</button>
+      <button id="btn-duel-rematch" type="button">Jugar de nuevo</button>
+    </div>
   </section>
 
   <!-- Mini pantalla: Cambiar nombre de usuario -->

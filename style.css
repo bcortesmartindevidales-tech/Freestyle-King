@@ -198,6 +198,29 @@ input[type="text"] {
   color: #1d4ed8;
 }
 
+/* Resumen de ronda Clásico */
+.round-summary-box {
+  text-align: center;
+}
+
+.round-match-score {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.round-winner-text {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.duel-results-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* Pantalla de estadísticas */
 .stats-container {
   display: flex;
@@ -217,6 +240,21 @@ input[type="text"] {
 .stats-card h3 {
   margin: 0 0 4px 0;
   font-size: 16px;
+}
+
+.stats-subsection {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #d1d5db;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-subsection h4 {
+  margin: 0 0 2px 0;
+  font-size: 14px;
+  color: #111827;
 }
 
 .stats-row {
