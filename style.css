@@ -275,6 +275,15 @@ input[type="password"] {
   gap: 6px;
 }
 
+.friend-flash-submenu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border: 1px dashed #6b7280;
+  border-radius: 6px;
+}
+
 .friend-menu-subitem {
   text-align: center;
   font-weight: 600;

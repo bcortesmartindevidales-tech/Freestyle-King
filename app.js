@@ -64,6 +64,8 @@ let friendsCache = {};
 let friendRequestsCache = {};
 let duelChallengesCache = {};
 let openFriendMenuUid = null;
+let openFriendFlashMenuUid = null;
+const handledAcceptedChallenges = new Set();
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
@@ -702,6 +704,12 @@ function toggleProfileDropdown() {
   }
 }
 
+function getPendingIncomingChallenges() {
+  return Object.entries(duelChallengesCache || {}).filter(
+    ([, ch]) => ch && !ch.accepted && !ch.roomCode
+  );
+}
+
 function updateUsernameUI() {
   const session = loadAuthSession();
   const name = getSavedUsername();
@@ -711,7 +719,7 @@ function updateUsernameUI() {
   }
   const pendingCount =
     Object.keys(friendRequestsCache || {}).length +
-    Object.keys(duelChallengesCache || {}).length;
+    getPendingIncomingChallenges().length;
   const label = session?.guest ? `${name} (Invitado)` : name;
   homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${pendingCount}` : label;
 }
@@ -732,6 +740,7 @@ function cleanupSocialSubscriptions() {
   friendRequestsCache = {};
   duelChallengesCache = {};
   openFriendMenuUid = null;
+  openFriendFlashMenuUid = null;
   renderDropdownRequests();
   updateUsernameUI();
 }
@@ -765,7 +774,25 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
 
   duelChallengesRef = db.ref(`users/${socialUid}/duelChallenges`);
   duelChallengesListener = snap => {
-    duelChallengesCache = snap.val() || {};
+    const raw = snap.val() || {};
+    duelChallengesCache = raw;
+
+    // Si el rival aceptó un reto que enviamos, unirse de inmediato como host
+    Object.entries(raw).forEach(([challengeId, ch]) => {
+      if (!ch || !ch.accepted || !ch.roomCode) return;
+      if (handledAcceptedChallenges.has(challengeId)) return;
+      handledAcceptedChallenges.add(challengeId);
+
+      clearHomeNotice();
+      closeProfileDropdown();
+      duelRole = "host";
+      duelResultRecordedForMatch = false;
+      clearPersistedQuestionTimer();
+      subscribeToRoom(ch.roomCode);
+
+      db.ref(`users/${socialUid}/duelChallenges/${challengeId}`).remove().catch(() => {});
+    });
+
     renderDropdownRequests();
     updateUsernameUI();
   };
@@ -777,7 +804,7 @@ function renderDropdownRequests() {
   dropdownRequestsContainerEl.innerHTML = "";
 
   const reqEntries = Object.entries(friendRequestsCache || {});
-  const challengeEntries = Object.entries(duelChallengesCache || {});
+  const challengeEntries = getPendingIncomingChallenges();
 
   if (reqEntries.length === 0 && challengeEntries.length === 0) {
     return;
@@ -817,12 +844,13 @@ function renderDropdownRequests() {
   challengeEntries.forEach(([challengeId, ch]) => {
     const fromName = ch?.fromUsername || ch?.fromUid || "Un amigo";
     const modeLabel = DUEL_MODE_LABELS[ch?.mode] || ch?.mode || "Clásico";
+    const countSuffix = ch?.mode === "flash" && ch?.questionsCount ? ` · ${ch.questionsCount}` : "";
     const item = document.createElement("div");
     item.className = "dropdown-request-item";
 
     const msg = document.createElement("p");
     msg.className = "dropdown-request-msg";
-    msg.textContent = `¡${fromName} te ha retado a un duelo (${modeLabel})!`;
+    msg.textContent = `¡${fromName} te ha retado a un duelo (${modeLabel}${countSuffix})!`;
 
     const actions = document.createElement("div");
     actions.className = "dropdown-request-actions";
@@ -928,49 +956,62 @@ async function removeFriend(friendUid) {
   await db.ref(`users/${session.uid}/friends/${friendUid}`).remove();
   await db.ref(`users/${friendUid}/friends/${session.uid}`).remove();
   openFriendMenuUid = null;
+  openFriendFlashMenuUid = null;
 }
 
-async function sendDuelChallenge(friendUid, mode) {
+async function sendDuelChallenge(friendUid, mode, questionsCount = flashQuestionCount) {
   const session = loadAuthSession();
   if (!db || !session || session.guest || !session.uid) return;
   const challengeId = `${session.uid}_${Date.now()}`;
+  const countToSend = mode === "flash" ? (Number(questionsCount) || 5) : null;
+
   await db.ref(`users/${friendUid}/duelChallenges/${challengeId}`).set({
     fromUid: session.uid,
     fromUsername: session.username,
     mode,
+    questionsCount: countToSend,
     roomCode: null,
+    accepted: false,
     createdAt: Date.now(),
   });
+
   openFriendMenuUid = null;
+  openFriendFlashMenuUid = null;
   renderFriendsList();
-  showHomeNotice(`Reto (${DUEL_MODE_LABELS[mode] || mode}) enviado.`);
+  const suffix = countToSend ? ` (${countToSend} preguntas)` : "";
+  showHomeNotice(`Reto (${DUEL_MODE_LABELS[mode] || mode}${suffix}) enviado.`);
 }
 
 async function acceptDuelChallenge(challengeId, challenge) {
   const session = loadAuthSession();
   if (!db || !session || session.guest || !session.uid || !challenge) return;
   const mode = challenge.mode || "clasico";
+  const qCount = Number(challenge.questionsCount) || flashQuestionCount || 5;
   const code = generateRoomCode(6);
 
-  const roomData = buildInitialRoomPayload(mode, challenge.fromUsername || "Rival", flashQuestionCount);
+  const roomData = buildInitialRoomPayload(mode, challenge.fromUsername || "Rival", qCount);
   roomData.host.uid = challenge.fromUid || null;
   roomData.status = getIntroStatusForMode(mode);
   roomData.guest = { name: session.username, uid: session.uid, score: 0 };
+  roomData.presence.host = { online: true, disconnectedAt: null, left: false };
   roomData.presence.guest = { online: true, disconnectedAt: null, left: false };
 
   await db.ref(`rooms/${code}`).set(roomData);
+  await db.ref(`users/${session.uid}/duelChallenges/${challengeId}`).remove();
+
   if (challenge.fromUid) {
     await db.ref(`users/${challenge.fromUid}/duelChallenges/${challengeId}`).set({
       fromUid: session.uid,
       fromUsername: session.username,
       mode,
+      questionsCount: qCount,
       roomCode: code,
       accepted: true,
       createdAt: Date.now(),
     });
   }
-  await db.ref(`users/${session.uid}/duelChallenges/${challengeId}`).remove();
 
+  clearHomeNotice();
   closeProfileDropdown();
   duelRole = "guest";
   duelResultRecordedForMatch = false;
@@ -1034,6 +1075,21 @@ function renderFriendsList() {
     const subMenu = document.createElement("div");
     subMenu.className = "friend-duel-submenu hidden";
 
+    const flashCountSubMenu = document.createElement("div");
+    flashCountSubMenu.className = `friend-flash-submenu ${openFriendFlashMenuUid === uid ? "" : "hidden"}`;
+
+    [5, 10, 15].forEach(count => {
+      const btnCount = document.createElement("button");
+      btnCount.type = "button";
+      btnCount.className = "friend-menu-subitem";
+      btnCount.textContent = `${count} preg.`;
+      btnCount.onclick = () => {
+        flashQuestionCount = count;
+        sendDuelChallenge(uid, "flash", count);
+      };
+      flashCountSubMenu.appendChild(btnCount);
+    });
+
     [
       ["clasico", "Clásico"],
       ["flash", "Flash"],
@@ -1043,12 +1099,26 @@ function renderFriendsList() {
       btnMode.type = "button";
       btnMode.className = "friend-menu-subitem";
       btnMode.textContent = modeLabel;
-      btnMode.onclick = () => sendDuelChallenge(uid, modeKey);
+      btnMode.onclick = () => {
+        if (modeKey === "flash") {
+          openFriendFlashMenuUid = openFriendFlashMenuUid === uid ? null : uid;
+          flashCountSubMenu.classList.toggle("hidden", openFriendFlashMenuUid !== uid);
+          return;
+        }
+        openFriendFlashMenuUid = null;
+        flashCountSubMenu.classList.add("hidden");
+        sendDuelChallenge(uid, modeKey);
+      };
       subMenu.appendChild(btnMode);
     });
 
     btnDuel.onclick = () => {
-      subMenu.classList.toggle("hidden");
+      const willOpen = subMenu.classList.contains("hidden");
+      subMenu.classList.toggle("hidden", !willOpen);
+      if (!willOpen) {
+        openFriendFlashMenuUid = null;
+        flashCountSubMenu.classList.add("hidden");
+      }
     };
 
     const btnRemove = document.createElement("button");
@@ -1059,10 +1129,13 @@ function renderFriendsList() {
 
     menu.appendChild(btnDuel);
     menu.appendChild(subMenu);
+    menu.appendChild(flashCountSubMenu);
     menu.appendChild(btnRemove);
 
     btnDots.onclick = () => {
-      openFriendMenuUid = openFriendMenuUid === uid ? null : uid;
+      const isSame = openFriendMenuUid === uid;
+      openFriendMenuUid = isSame ? null : uid;
+      if (isSame) openFriendFlashMenuUid = null;
       renderFriendsList();
     };
 
@@ -1277,6 +1350,7 @@ function showScreen(name) {
 
   if (name === "friends") {
     openFriendMenuUid = null;
+    openFriendFlashMenuUid = null;
     addFriendPanelEl.classList.add("hidden");
     addFriendFeedbackEl.classList.add("hidden");
     inputAddFriendIdEl.value = "";
