@@ -98,6 +98,7 @@ const screens = {
   setup: document.getElementById("screen-setup"),
   clasicoIntro: document.getElementById("screen-clasico-intro"),
   flashIntro: document.getElementById("screen-flash-intro"),
+  tandaIntro: document.getElementById("screen-tanda-intro"),
   game: document.getElementById("screen-game"),
   roundSummary: document.getElementById("screen-round-summary"),
   results: document.getElementById("screen-results"),
@@ -138,6 +139,8 @@ const duelRoundInfoEl = document.getElementById("duel-round-info");
 const clasicoIntroMatchupEl = document.getElementById("clasico-intro-matchup");
 const flashIntroMatchupEl = document.getElementById("flash-intro-matchup");
 const flashIntroCountdownEl = document.getElementById("flash-intro-countdown");
+const tandaIntroMatchupEl = document.getElementById("tanda-intro-matchup");
+const tandaIntroCountdownEl = document.getElementById("tanda-intro-countdown");
 
 const roundMatchScoreEl = document.getElementById("round-match-score");
 const roundWinnerTextEl = document.getElementById("round-winner-text");
@@ -852,6 +855,12 @@ function pickRandomQuestionIds(count) {
   return pool.slice(0, Math.min(count, pool.length)).map(q => q.id);
 }
 
+function getIntroStatusForMode(mode) {
+  if (mode === "clasico") return "intro";
+  if (mode === "tanda") return "tanda_intro";
+  return "flash_intro";
+}
+
 function buildInitialRoomPayload(mode, hostName, flashCount) {
   const base = {
     mode,
@@ -1023,6 +1032,7 @@ function handleDuelFinishedRoom(room) {
   const declinedBy = room.rematchDeclinedBy || (room.presence?.[rivalRole]?.left ? rivalRole : null);
   const ready = room.rematchReady || {};
   const iAmReady = Boolean(ready[duelRole]);
+  const rivalWantsRematch = Boolean(ready[rivalRole]);
   const bothReady = Boolean(ready.host && ready.guest);
   const cycle = Number(room.matchCycle) || 1;
 
@@ -1062,7 +1072,7 @@ function handleDuelFinishedRoom(room) {
           const freshRoom = buildInitialRoomPayload(mode, hostName, qCount);
           freshRoom.matchCycle = cycle + 1;
           freshRoom.guest = { name: guestName, score: 0 };
-          freshRoom.status = mode === "clasico" ? "intro" : mode === "flash" ? "flash_intro" : "playing";
+          freshRoom.status = getIntroStatusForMode(mode);
           freshRoom.presence = {
             host: { online: true, disconnectedAt: null, left: false },
             guest: { online: true, disconnectedAt: null, left: false },
@@ -1070,6 +1080,12 @@ function handleDuelFinishedRoom(room) {
           roomRef.set(freshRoom).catch(() => {});
         }
       }, REMATCH_ACCEPTED_MS);
+    }
+  } else if (rivalWantsRematch && !iAmReady) {
+    btnDuelRematchEl.disabled = rematchInProgress;
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = `¡${rivalName} quiere la revancha!`;
+      duelRematchStatusEl.classList.remove("hidden");
     }
   } else if (iAmReady) {
     btnDuelRematchEl.disabled = true;
@@ -1166,6 +1182,12 @@ function subscribeToRoom(code, isReconnecting = false) {
       return;
     }
 
+    if (room.status === "tanda_intro") {
+      roundTransitionKey = null;
+      renderTandaIntro(room);
+      return;
+    }
+
     if (room.status === "round_summary") {
       clearIntroTimer();
       clearQuestionTimer();
@@ -1250,7 +1272,7 @@ btnJoinRoom.onclick = () => {
     duelRole = "guest";
     duelResultRecordedForMatch = false;
     clearPersistedQuestionTimer();
-    const nextStatus = room.mode === "clasico" ? "intro" : room.mode === "flash" ? "flash_intro" : "playing";
+    const nextStatus = getIntroStatusForMode(room.mode);
 
     targetRef.update({
       guest: { name: username, score: 0 },
@@ -1317,6 +1339,51 @@ function renderFlashIntro(room) {
     }, stepMs * 2),
     window.setTimeout(() => {
       if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "¡Tiempo!";
+    }, countdownDuration)
+  );
+
+  if (duelRole === "host") {
+    introAutoStartTimeout = window.setTimeout(() => {
+      introAutoStartTimeout = null;
+      if (!roomRef) return;
+      lastRenderedDuelKey = null;
+      roomRef.update({ status: "playing" });
+    }, FLASH_INTRO_TOTAL_MS);
+  }
+}
+
+// --- Intro Duelo Tanda (4 segundos: 3, 2, 1 y ¡Tiempo! 0.5s) ---
+function renderTandaIntro(room) {
+  const hostName = room.host?.name || "Host";
+  const guestName = room.guest?.name || "Invitado";
+  if (tandaIntroMatchupEl) {
+    tandaIntroMatchupEl.textContent = `${hostName} vs ${guestName}`;
+  }
+
+  if (screens.tandaIntro && screens.tandaIntro.classList.contains("hidden")) {
+    showScreen("tandaIntro");
+  }
+
+  const cycle = Number(room.matchCycle) || 1;
+  const introKey = `tanda-intro-${cycle}`;
+  if (flashIntroStartedKey === introKey) return;
+  flashIntroStartedKey = introKey;
+
+  clearIntroTimer();
+  const countdownDuration = Math.max(1000, FLASH_INTRO_TOTAL_MS - FLASH_TIME_LABEL_MS);
+  const stepMs = countdownDuration / 3;
+
+  if (tandaIntroCountdownEl) tandaIntroCountdownEl.textContent = "3";
+
+  flashCountdownTimers.push(
+    window.setTimeout(() => {
+      if (tandaIntroCountdownEl) tandaIntroCountdownEl.textContent = "2";
+    }, stepMs),
+    window.setTimeout(() => {
+      if (tandaIntroCountdownEl) tandaIntroCountdownEl.textContent = "1";
+    }, stepMs * 2),
+    window.setTimeout(() => {
+      if (tandaIntroCountdownEl) tandaIntroCountdownEl.textContent = "¡Tiempo!";
     }, countdownDuration)
   );
 
@@ -1400,7 +1467,6 @@ function handleClasicoRoomUpdate(room) {
 
   const key = `clasico-${roundIndex}-${myProg.qIndex}`;
 
-  // Si ya enviamos la respuesta de esta pregunta y esperamos el eco de Firebase, no re-renderizar
   if (pendingClasicoKey === key) {
     return;
   }
