@@ -150,15 +150,13 @@
     <button id="btn-back-home" type="button">Atrás</button>
   </section>
 
-  <!-- Pantalla previa de Duelo Clásico -->
+  <!-- Pantalla previa de Duelo Clásico (3 segundos automáticos) -->
   <section id="screen-clasico-intro" class="screen hidden">
     <h2>Duelo Clásico</h2>
     <div class="results-box round-summary-box">
       <p id="clasico-intro-matchup" class="round-match-score">jugador1 0-0 jugador2</p>
       <p class="round-winner-text">¡Que empiece la partida!</p>
     </div>
-    <button id="btn-clasico-intro-go" type="button">Empezar ronda 1</button>
-    <p id="clasico-intro-waiting" class="muted hidden">Esperando al otro jugador...</p>
   </section>
 
   <section id="screen-game" class="screen hidden">
@@ -189,7 +187,10 @@
       <p id="round-winner-text" class="round-winner-text">¡Jugador 1 se lleva la ronda 1!</p>
       <p id="round-detail-score" class="muted">Resultado de la ronda: 0-0</p>
     </div>
-    <button id="btn-round-continue" type="button">Continuar</button>
+    <div class="round-summary-actions">
+      <button id="btn-round-home" type="button">Volver a inicio</button>
+      <button id="btn-round-continue" type="button">Continuar</button>
+    </div>
     <p id="round-waiting-text" class="muted hidden">Esperando al otro jugador...</p>
   </section>
 

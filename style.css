@@ -227,6 +227,12 @@ input[type="text"] {
   font-weight: 700;
 }
 
+.round-summary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .duel-results-actions {
   display: flex;
   flex-direction: column;

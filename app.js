@@ -38,20 +38,22 @@ let serverTimeOffset = 0;
 let disconnectCheckInterval = null;
 let lastRenderedDuelKey = null;
 let duelAdvanceTimeout = null;
+let introAutoStartTimeout = null;
 let selectedDuelMode = "clasico";
 let flashQuestionCount = 5;
 let duelResultRecordedForMatch = false;
 let latestRoomSnapshot = null;
 let isIntentionalDuelExit = false;
-let introTransitionKey = null;
 let roundTransitionKey = null;
 let rematchInProgress = false;
 
 const DISCONNECT_GRACE_MS = 12000;
+const INTRO_AUTO_START_MS = 3000;
 const FEEDBACK_DELAY_MS = 1200;
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
 const DUEL_SESSION_KEY = "freestyle_king_duel_session_v1";
+const QUESTION_TIMER_KEY = "freestyle_king_qtimer_v1";
 
 const DIFFICULTY_TIME_LIMITS = {
   facil: 20,
@@ -125,12 +127,11 @@ const duelRoomTagEl = document.getElementById("duel-room-tag");
 const duelRoundInfoEl = document.getElementById("duel-round-info");
 
 const clasicoIntroMatchupEl = document.getElementById("clasico-intro-matchup");
-const btnClasicoIntroGoEl = document.getElementById("btn-clasico-intro-go");
-const clasicoIntroWaitingEl = document.getElementById("clasico-intro-waiting");
 
 const roundMatchScoreEl = document.getElementById("round-match-score");
 const roundWinnerTextEl = document.getElementById("round-winner-text");
 const roundDetailScoreEl = document.getElementById("round-detail-score");
+const btnRoundHomeEl = document.getElementById("btn-round-home");
 const btnRoundContinueEl = document.getElementById("btn-round-continue");
 const roundWaitingTextEl = document.getElementById("round-waiting-text");
 
@@ -173,6 +174,36 @@ function loadDuelSession() {
 function clearDuelSession() {
   try {
     sessionStorage.removeItem(DUEL_SESSION_KEY);
+  } catch {}
+  clearPersistedQuestionTimer();
+}
+
+// --- Persistencia del contador entre recargas ---
+function savePersistedQuestionTimer(timerKey, deadlineMs) {
+  if (!timerKey) return;
+  try {
+    sessionStorage.setItem(QUESTION_TIMER_KEY, JSON.stringify({ key: timerKey, deadlineMs }));
+  } catch {}
+}
+
+function loadPersistedQuestionTimer(timerKey) {
+  if (!timerKey) return null;
+  try {
+    const raw = sessionStorage.getItem(QUESTION_TIMER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.key === timerKey && Number.isFinite(Number(parsed.deadlineMs))) {
+      return Number(parsed.deadlineMs);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPersistedQuestionTimer() {
+  try {
+    sessionStorage.removeItem(QUESTION_TIMER_KEY);
   } catch {}
 }
 
@@ -459,6 +490,13 @@ function clearNextTimer() {
   }
 }
 
+function clearIntroTimer() {
+  if (introAutoStartTimeout !== null) {
+    clearTimeout(introAutoStartTimeout);
+    introAutoStartTimeout = null;
+  }
+}
+
 function clearQuestionTimer() {
   if (questionTimerInterval !== null) {
     window.clearInterval(questionTimerInterval);
@@ -466,31 +504,40 @@ function clearQuestionTimer() {
   }
 }
 
-function startQuestionTimer(normDiff, onExpire) {
+function startQuestionTimer(normDiff, onExpire, persistKey = null) {
   clearQuestionTimer();
 
   const initialSeconds = DIFFICULTY_TIME_LIMITS[normDiff] ?? 20;
-  let timeLeft = initialSeconds;
+  let deadlineMs = persistKey ? loadPersistedQuestionTimer(persistKey) : null;
 
-  qTimerEl.classList.remove("time-up");
-  qTimerEl.textContent = String(timeLeft);
+  if (!deadlineMs) {
+    deadlineMs = Date.now() + initialSeconds * 1000;
+    if (persistKey) savePersistedQuestionTimer(persistKey, deadlineMs);
+  }
 
-  questionTimerInterval = window.setInterval(() => {
-    timeLeft -= 1;
+  const updateTick = () => {
+    const remainingMs = deadlineMs - Date.now();
+    const timeLeft = Math.ceil(remainingMs / 1000);
 
     if (timeLeft <= 0) {
       clearQuestionTimer();
       qTimerEl.textContent = "¡Se acabó el tiempo!";
       qTimerEl.classList.add("time-up");
       onExpire();
-      return;
+      return false;
     }
 
+    qTimerEl.classList.remove("time-up");
     qTimerEl.textContent = String(timeLeft);
-  }, 1000);
+    return true;
+  };
+
+  if (!updateTick()) return;
+  questionTimerInterval = window.setInterval(updateTick, 250);
 }
 
 function cleanupDuelSubscription() {
+  clearIntroTimer();
   if (roomRef && roomListener) {
     roomRef.off("value", roomListener);
   }
@@ -513,7 +560,6 @@ function cleanupDuelSubscription() {
   lastRenderedDuelKey = null;
   latestRoomSnapshot = null;
   duelResultRecordedForMatch = false;
-  introTransitionKey = null;
   roundTransitionKey = null;
   rematchInProgress = false;
 }
@@ -656,6 +702,13 @@ document.getElementById("btn-results-home").onclick = () => {
   showScreen("home");
 };
 
+if (btnRoundHomeEl) {
+  btnRoundHomeEl.onclick = () => {
+    resetDuelSession(true);
+    showScreen("home");
+  };
+}
+
 btnDuelHomeEl.onclick = () => {
   resetDuelSession(true);
   showScreen("home");
@@ -675,6 +728,7 @@ btnDuelRematchEl.onclick = () => {
   rematchInProgress = true;
   duelResultRecordedForMatch = false;
   lastRenderedDuelKey = null;
+  clearPersistedQuestionTimer();
   btnDuelRematchEl.disabled = true;
 
   if (duelRole === "host") {
@@ -807,7 +861,6 @@ function buildInitialRoomPayload(mode, hostName, flashCount) {
         host: { qIndex: 0, correct: 0, finished: false },
         guest: { qIndex: 0, correct: 0, finished: false },
       },
-      introReady: { host: false, guest: false },
       roundSummary: null,
       continueReady: { host: false, guest: false },
       roundScored: false,
@@ -961,6 +1014,7 @@ function subscribeToRoom(code, isReconnecting = false) {
     duelRoomTagEl.textContent = `${mode.toUpperCase()} · ${code}`;
 
     if (room.status === "waiting") {
+      clearIntroTimer();
       roomWaitingBox.classList.remove("hidden");
       roomCodeDisplay.textContent = code;
       roomStatusText.textContent = "Esperando a que se una el rival...";
@@ -975,7 +1029,7 @@ function subscribeToRoom(code, isReconnecting = false) {
     }
 
     if (room.status === "round_summary") {
-      introTransitionKey = null;
+      clearIntroTimer();
       clearQuestionTimer();
       clearNextTimer();
       renderClasicoRoundSummary(room);
@@ -983,7 +1037,7 @@ function subscribeToRoom(code, isReconnecting = false) {
     }
 
     if (room.status === "playing") {
-      introTransitionKey = null;
+      clearIntroTimer();
       roundTransitionKey = null;
       duelScoreboardEl.classList.remove("hidden");
       btnQuitEl.classList.add("hidden");
@@ -1002,8 +1056,10 @@ function subscribeToRoom(code, isReconnecting = false) {
     }
 
     if (room.status === "finished") {
+      clearIntroTimer();
       clearQuestionTimer();
       clearNextTimer();
+      clearPersistedQuestionTimer();
       btnQuitEl.classList.remove("hidden");
       const rivalRole = duelRole === "host" ? "guest" : "host";
       const rivalName = room[rivalRole]?.name || "Rival";
@@ -1055,6 +1111,7 @@ btnCreateRoom.onclick = () => {
   const code = generateRoomCode(6);
   duelRole = "host";
   duelResultRecordedForMatch = false;
+  clearPersistedQuestionTimer();
 
   const roomData = buildInitialRoomPayload(selectedDuelMode, username, flashQuestionCount);
 
@@ -1089,6 +1146,7 @@ btnJoinRoom.onclick = () => {
 
     duelRole = "guest";
     duelResultRecordedForMatch = false;
+    clearPersistedQuestionTimer();
     const nextStatus = room.mode === "clasico" ? "intro" : "playing";
 
     targetRef.update({
@@ -1101,7 +1159,7 @@ btnJoinRoom.onclick = () => {
   });
 };
 
-// --- Intro Duelo Clásico ---
+// --- Intro Duelo Clásico (automática de 3 segundos) ---
 function renderClasicoIntro(room) {
   const hostName = room.host?.name || "Host";
   const guestName = room.guest?.name || "Invitado";
@@ -1109,34 +1167,18 @@ function renderClasicoIntro(room) {
     clasicoIntroMatchupEl.textContent = `${hostName} 0-0 ${guestName}`;
   }
 
-  const ready = room.introReady || {};
-  const iAmReady = Boolean(ready[duelRole]);
-  if (btnClasicoIntroGoEl) btnClasicoIntroGoEl.disabled = iAmReady;
-  if (clasicoIntroWaitingEl) clasicoIntroWaitingEl.classList.toggle("hidden", !iAmReady);
-
-  if (ready.host && ready.guest && duelRole === "host" && introTransitionKey !== "start") {
-    introTransitionKey = "start";
-    lastRenderedDuelKey = null;
-    roomRef.update({
-      status: "playing",
-      introReady: { host: false, guest: false },
-    }).catch(() => {
-      introTransitionKey = null;
-    });
-  }
-
-  if (screens.clasicoIntro) {
+  if (screens.clasicoIntro && screens.clasicoIntro.classList.contains("hidden")) {
     showScreen("clasicoIntro");
   }
-}
 
-if (btnClasicoIntroGoEl) {
-  btnClasicoIntroGoEl.onclick = () => {
-    if (!roomRef || !duelRole) return;
-    btnClasicoIntroGoEl.disabled = true;
-    if (clasicoIntroWaitingEl) clasicoIntroWaitingEl.classList.remove("hidden");
-    roomRef.child(`introReady/${duelRole}`).set(true);
-  };
+  if (duelRole === "host" && introAutoStartTimeout === null) {
+    introAutoStartTimeout = window.setTimeout(() => {
+      introAutoStartTimeout = null;
+      if (!roomRef) return;
+      lastRenderedDuelKey = null;
+      roomRef.update({ status: "playing" });
+    }, INTRO_AUTO_START_MS);
+  }
 }
 
 // --- Modo Clásico: rondas individuales de 10 preguntas, primero a 3 rondas ---
@@ -1199,6 +1241,7 @@ function handleClasicoRoomUpdate(room) {
 
   if (myProg.finished) {
     clearQuestionTimer();
+    clearPersistedQuestionTimer();
     duelRoundInfoEl.textContent = `Ronda ${roundIndex + 1}: ${myProg.correct}/${questionsPerRound} aciertos. Esperando al rival...`;
     duelRoundInfoEl.classList.remove("hidden");
     document.getElementById("q-options").innerHTML = "";
@@ -1206,10 +1249,10 @@ function handleClasicoRoomUpdate(room) {
   }
 
   const key = `clasico-${roundIndex}-${myProg.qIndex}`;
-  if (key !== lastRenderedDuelKey) {
+  if (key !== lastRenderedDuelKey || questionTimerInterval === null) {
     lastRenderedDuelKey = key;
     index = Number(myProg.qIndex) || 0;
-    renderClasicoQuestion(room, myProg);
+    renderClasicoQuestion(room, myProg, key);
   }
 }
 
@@ -1264,6 +1307,7 @@ function renderClasicoRoundSummary(room) {
       });
     } else {
       lastRenderedDuelKey = null;
+      clearPersistedQuestionTimer();
       roomRef.update({
         roundIndex: nextRoundIndex,
         roundQuestionIds: pickRandomQuestionIds(questionsPerRound),
@@ -1281,7 +1325,9 @@ function renderClasicoRoundSummary(room) {
     }
   }
 
-  showScreen("roundSummary");
+  if (screens.roundSummary && screens.roundSummary.classList.contains("hidden")) {
+    showScreen("roundSummary");
+  }
 }
 
 btnRoundContinueEl.onclick = () => {
@@ -1291,7 +1337,7 @@ btnRoundContinueEl.onclick = () => {
   roomRef.child(`continueReady/${duelRole}`).set(true);
 };
 
-function renderClasicoQuestion(room, myProg) {
+function renderClasicoQuestion(room, myProg, persistKey) {
   clearNextTimer();
   clearQuestionTimer();
 
@@ -1327,6 +1373,7 @@ function renderClasicoQuestion(room, myProg) {
     if (resolved) return;
     resolved = true;
     clearQuestionTimer();
+    clearPersistedQuestionTimer();
     optionButtons.forEach(b => { b.disabled = true; });
     recordAnswer(normDiff, normCat, isCorrect, "duel");
 
@@ -1365,7 +1412,7 @@ function renderClasicoQuestion(room, myProg) {
   startQuestionTimer(normDiff, () => {
     if (optionButtons[correctIndex]) optionButtons[correctIndex].classList.add("is-correct");
     finishQuestion(false);
-  });
+  }, persistKey);
 }
 
 // --- Modo Flash: misma pregunta en vivo, fallo = punto directo para el rival ---
@@ -1381,10 +1428,10 @@ function handleFlashRoomUpdate(room) {
   }
 
   const key = `flash-${currentIdx}`;
-  if (key !== lastRenderedDuelKey) {
+  if (key !== lastRenderedDuelKey || questionTimerInterval === null) {
     lastRenderedDuelKey = key;
     index = currentIdx;
-    renderFlashQuestion(room);
+    renderFlashQuestion(room, key);
   } else {
     updateFlashRoundUI(room);
   }
@@ -1399,6 +1446,7 @@ function updateFlashRoundUI(room) {
 
   if (round.resolved) {
     clearQuestionTimer();
+    clearPersistedQuestionTimer();
     optionButtons.forEach((btn, i) => {
       btn.disabled = true;
       btn.classList.remove("is-correct", "is-wrong");
@@ -1430,7 +1478,7 @@ function updateFlashRoundUI(room) {
   }
 }
 
-function renderFlashQuestion(room) {
+function renderFlashQuestion(room, persistKey) {
   clearNextTimer();
   clearQuestionTimer();
 
@@ -1464,6 +1512,7 @@ function renderFlashQuestion(room) {
       if (!roomRef || !duelRole) return;
       const isCorrect = i === correctIndex;
       recordAnswer(normDiff, normCat, isCorrect, "duel");
+      clearPersistedQuestionTimer();
 
       roomRef.child("roundState").transaction(current => {
         const state = current || { attempts: {}, winner: null, resolved: false };
@@ -1494,7 +1543,7 @@ function renderFlashQuestion(room) {
       state.winner = null;
       return state;
     });
-  });
+  }, persistKey);
 
   updateFlashRoundUI(room);
 }
@@ -1513,12 +1562,13 @@ function handleTandaRoomUpdate(room) {
   const bothAnswered = Boolean(hostShot && guestShot);
 
   const key = `tanda-${shotIndex}`;
-  if (key !== lastRenderedDuelKey) {
+  if (key !== lastRenderedDuelKey || (!bothAnswered && !shots[duelRole] && questionTimerInterval === null)) {
     lastRenderedDuelKey = key;
     index = shotIndex % sessionQuestions.length;
-    renderTandaQuestion(room, shotIndex, maxShots);
+    renderTandaQuestion(room, shotIndex, maxShots, key);
   } else if (bothAnswered) {
     clearQuestionTimer();
+    clearPersistedQuestionTimer();
     const q = sessionQuestions[shotIndex % sessionQuestions.length];
     const correctIndex = Number(q?.answer);
     const optionButtons = document.querySelectorAll("#q-options button");
@@ -1548,13 +1598,15 @@ function handleTandaRoomUpdate(room) {
       }, FEEDBACK_DELAY_MS);
     }
   } else if (shots[duelRole]) {
+    clearQuestionTimer();
+    clearPersistedQuestionTimer();
     document.querySelectorAll("#q-options button").forEach(b => { b.disabled = true; });
     duelRoundInfoEl.textContent = "Esperando el tiro del rival...";
     duelRoundInfoEl.classList.remove("hidden");
   }
 }
 
-function renderTandaQuestion(room, shotIndex, maxShots) {
+function renderTandaQuestion(room, shotIndex, maxShots, persistKey) {
   clearNextTimer();
   clearQuestionTimer();
 
@@ -1592,6 +1644,7 @@ function renderTandaQuestion(room, shotIndex, maxShots) {
     if (shotSubmitted || !roomRef || !duelRole) return;
     shotSubmitted = true;
     clearQuestionTimer();
+    clearPersistedQuestionTimer();
     recordAnswer(normDiff, normCat, isCorrect, "duel");
 
     roomRef.child(`shots/${shotIndex}/${duelRole}`).set({ correct: isCorrect }).then(() => {
@@ -1614,7 +1667,7 @@ function renderTandaQuestion(room, shotIndex, maxShots) {
     box.appendChild(btn);
   });
 
-  startQuestionTimer(normDiff, () => submitShot(false));
+  startQuestionTimer(normDiff, () => submitShot(false), persistKey);
 }
 
 // --- Setup y juego en solitario ---
