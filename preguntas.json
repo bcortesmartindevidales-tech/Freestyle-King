@@ -605,12 +605,12 @@
     "id": 60,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿Quién le dijo a Skone, en una jornada de FMS México 2026: 'Solo chistes de negros, porque ser negro está mal, hasta que celebras la Eurocopa que ganó Lamine Yamal'?",
+    "question": "¿Quién le dijo a Chuty en FMS World Series 2024: ¿Saben por qué le gano a este inútil? Primero porque soy mejor, y segundo, Chuty'?",
     "options": [
-      "Ghetto",
-      "Marithea",
-      "Fat Tony",
-      "Jony Beltrán"
+      "Skone",
+      "Aczino",
+      "Gazir",
+      "Jony Beltran"
     ],
     "answer": 1
   }, {
@@ -673,6 +673,66 @@
       "MKS"
     ],
     "answer": 2
+  }, {
+    "id": 66,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Skone, en una jornada de FMS México 2026: 'Solo chistes de negros, porque ser negro está mal, hasta que celebras la Eurocopa que ganó Lamine Yamal'?",
+    "options": [
+      "Ghetto",
+      "Marithea",
+      "Fat Tony",
+      "Jony Beltrán"
+    ],
+    "answer": 1
+  }, {
+    "id": 67,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Marithea, en una jornada de FMS México 2026: 'Yo no te la voy a meter porque yo valoro mi vida, aparte que los monos son portadores del SIDA'?",
+    "options": [
+      "Chuty",
+      "Rapder",
+      "Lobo Estepario",
+      "Jony Beltrán"
+    ],
+    "answer": 2
+  },{
+    "id": 68,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Errecé, en una jornada de FMS España 2020: 'No eres una leyenda urbana, eres una leyenda de Urban'?",
+    "options": [
+      "Gazir",
+      "Zasko Master",
+      "Bnet",
+      "Tirpa"
+    ],
+    "answer": 2
+  },  {
+    "id": 69,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Skone, en FMS World Series 2024: 'Mi novia es de otro país ajeno, la tuya es de Catar... las pollas de tus compañeros'?",
+    "options": [
+      "Aczino",
+      "Chuty",
+      "Mecha",
+      "Gazir"
+    ],
+    "answer": 2
+  }, {
+    "id": 70,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Nekroos, en FMS Inter 2023: 'Tú en Perú debiste ser el próximo, pero decidiste meterle el pie a tu prójimo, tiraste muchas barras pero te faltaron códigos'?",
+    "options": [
+      "Letra",
+      "Stuart",
+      "Sweet Pain",
+      "Gazir"
+    ],
+    "answer": 0
   }, {
     "id": 71,
     "category": "quien_lo_dijo",
@@ -817,6 +877,42 @@
       "Chuty"
     ],
     "answer": 0
+  },{
+    "id": 83,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién le preguntó a una persona del público si había entendido algo a su rival, y cuando este contestó que le entendió todo, dijo 'Yo tampoco'?",
+    "options": [
+      "Valles-T",
+      "Larrix",
+      "Lokillo",
+      "Teorema"
+    ],
+    "answer": 3
+  },{
+    "id": 84,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién dijo 'Tú eres el mejor, qué bueno estuviste, díselo Zticma' y le dio el micrófono a Zticma para que dijera 'No mames, te la creíste'?",
+    "options": [
+      "Rapder",
+      "Jony Beltrán",
+      "Aczino",
+      "RC"
+    ],
+    "answer": 2
+  },{
+    "id": 85,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién hizo saltar a todo el público al inicio de su minuto diciendo 'Salten, salten, esto es rap real' y tiró la cuarta barra sin micrófono?",
+    "options": [
+      "Jony Beltrán",
+      "Klan",
+      "Almendrades",
+      "Nekroos"
+    ],
+    "answer": 1
   }, {
     "id": 86,
     "category": "quien_lo_hizo",
@@ -866,6 +962,42 @@
     ],
     "answer": 2
   },{
+    "id": 90,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién subió a un escenario vestido con un disfraz de tigre para romper con el estereotipo de aspecto de un rapero?",
+    "options": [
+      "Arkano",
+      "Blon",
+      "Papo",
+      "Letra"
+    ],
+    "answer": 0
+  },{
+    "id": 91,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién escupió a un rival por la espalda mientras el rival hacía su minuto?",
+    "options": [
+      "Dtoke",
+      "Papo",
+      "El Menor",
+      "Cacha"
+    ],
+    "answer": 2
+  },{
+    "id": 92,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién le dio el micrófono a su hijo para que le dijera 'Chinga a tu madre' a su rival?",
+    "options": [
+      "Aczino",
+      "Jony Beltrán",
+      "Jack Adrenalina",
+      "Lobo Estepario"
+    ],
+    "answer": 0
+  },{
     "id": 96,
     "category": "quien_lo_hizo",
     "difficulty": "dificil",
@@ -899,6 +1031,30 @@
       "Teorema",
       "Blon",
       "Arkano"
+    ],
+    "answer": 3
+  },{
+    "id": 99,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿Qué freestyler se ha quedado descalzo en repetidas ocasiones durante una batalla?",
+    "options": [
+      "Sweet Pain",
+      "Papo",
+      "MKS",
+      "Zticma"
+    ],
+    "answer": 2
+  }, {
+    "id": 100,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿Qué freestyler se trabó en una final mundial en su propio país, que le acabó costando el campeonato?",
+    "options": [
+      "Tom Crowley",
+      "Gazir",
+      "Teorema",
+      "Jota"
     ],
     "answer": 3
   }, {
@@ -977,6 +1133,18 @@
     "id": 107,
     "category": "curiosidades",
     "difficulty": "facil",
+    "question": "¿De dónde es Chuty?",
+    "options": [
+      "Barcelona",
+      "Sevilla",
+      "Alicante",
+      "Madrid"
+    ],
+    "answer": 1
+  }, {
+    "id": 108,
+    "category": "curiosidades",
+    "difficulty": "facil",
     "question": "¿Por qué Chuty y Gazir comparten el título de RB Inter 2024?",
     "options": [
       "Es simbólico, porque son amigos y no querían que hubiera un perdedor",
@@ -986,6 +1154,30 @@
     ],
     "answer": 1
   }, {
+    "id": 109,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Cuál de estas Red Bull nacionales se sigue disputando a día de hoy?",
+    "options": [
+      "Venezuela",
+      "República Dominicana",
+      "Estados Unidos",
+      "Puerto Rico"
+    ],
+    "answer": 2
+  },{
+    "id": 110,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Con qué animales fornica Jony Beltrán, según las rimas de sus rivales, por ser de Acuña?",
+    "options": [
+      "Potros",
+      "Borregos",
+      "Gallinas",
+      "Terneros"
+    ],
+    "answer": 1
+  },{
     "id": 111,
     "category": "curiosidades",
     "difficulty": "medio",
@@ -1058,6 +1250,54 @@
     ],
     "answer": 3
   }, {
+    "id": 117,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿De dónde es Teorema?",
+    "options": [
+      "Valparaíso",
+      "Cañete",
+      "Santiago de Chile",
+      "Antofagasta"
+    ],
+    "answer": 1
+  }, {
+    "id": 118,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Por qué a Trueno le mencionan a su padre en las batallas?",
+    "options": [
+      "Porque está en la cárcel por posesión ilegal de armas",
+      "Porque le abandonó cuando era pequeño",
+      "Porque también es rapero",
+      "Porque no tiene relación con él por una pelea"
+    ],
+    "answer": 2
+  },{
+    "id": 119,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Qué desafortunada situación sufrió Aczino en la RB Inter de Perú?",
+    "options": [
+      "El público le lanzó una botella",
+      "Fue descalificado por agredir a su rival",
+      "El público le empezó a silbar en mitad de su minuto",
+      "Se quedó sin voz y no pudo rapear"
+    ],
+    "answer": 0
+  },{
+    "id": 120,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Qué desafortunada situación sufrió Papo en la RB Inter de Perú?",
+    "options": [
+      "El público le lanzó una botella",
+      "Fue descalificado por agredir a su rival",
+      "El público le empezó a silbar en mitad de su minuto",
+      "Se quedó sin voz y no pudo rapear"
+    ],
+    "answer": 3
+  },{
     "id": 121,
     "category": "curiosidades",
     "difficulty": "dificil",
