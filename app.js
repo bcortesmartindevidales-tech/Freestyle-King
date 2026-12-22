@@ -39,6 +39,7 @@ let disconnectCheckInterval = null;
 let lastRenderedDuelKey = null;
 let pendingClasicoKey = null;
 let duelAdvanceTimeout = null;
+let tandaAdvancingShot = null;
 let introAutoStartTimeout = null;
 let flashCountdownTimers = [];
 let flashIntroStartedKey = null;
@@ -1258,6 +1259,7 @@ function clearNextTimer() {
     clearTimeout(duelAdvanceTimeout);
     duelAdvanceTimeout = null;
   }
+  tandaAdvancingShot = null;
 }
 
 function clearIntroTimer() {
@@ -1349,6 +1351,7 @@ function cleanupDuelSubscription() {
   roundTransitionKey = null;
   rematchInProgress = false;
   shownSuddenDeathCycle = null;
+  tandaAdvancingShot = null;
 }
 
 function resetDuelSession(clearStorage = true) {
@@ -2088,6 +2091,7 @@ function handleDuelFinishedRoom(room) {
         flashIntroStartedKey = null;
         roundTransitionKey = null;
         shownSuddenDeathCycle = null;
+        tandaAdvancingShot = null;
         clearPersistedQuestionTimer();
 
         if (duelRole === "host" && roomRef) {
@@ -2864,37 +2868,58 @@ function handleTandaRoomUpdate(room) {
     }
     duelRoundInfoEl.classList.remove("hidden");
 
-    if (duelRole === "host" && duelAdvanceTimeout === null) {
-      duelAdvanceTimeout = window.setTimeout(() => {
+    const advanceKey = `${cycle}-${shotIndex}`;
+    if (duelRole === "host" && duelAdvanceTimeout === null && tandaAdvancingShot !== advanceKey) {
+      tandaAdvancingShot = advanceKey;
+      duelAdvanceTimeout = window.setTimeout(async () => {
         duelAdvanceTimeout = null;
-        const completedShots = shotIndex + 1;
+        if (!roomRef) return;
 
-        if (!isSuddenDeath) {
-          if (completedShots >= maxShots) {
-            const hScore = Number(room.host?.score) || 0;
-            const gScore = Number(room.guest?.score) || 0;
-            if (hScore !== gScore) {
-              roomRef.update({ status: "finished" });
+        try {
+          const freshSnap = await roomRef.once("value");
+          const freshRoom = freshSnap.val();
+          if (!freshRoom || freshRoom.status !== "playing") return;
+
+          const currentShotIdx = Number(freshRoom.shotIndex) || 0;
+          if (currentShotIdx !== shotIndex) return;
+
+          const currentMax = Number(freshRoom.maxShots) || 5;
+          const freshShots = freshRoom.shots?.[currentShotIdx] || {};
+          if (!freshShots.host || !freshShots.guest) return;
+
+          const hCorrect = Boolean(freshShots.host.correct);
+          const gCorrect = Boolean(freshShots.guest.correct);
+          const hScore = Number(freshRoom.host?.score) || 0;
+          const gScore = Number(freshRoom.guest?.score) || 0;
+          const inSD = Boolean(freshRoom.suddenDeath) || currentShotIdx >= currentMax;
+          const completedShots = currentShotIdx + 1;
+
+          if (!inSD) {
+            if (completedShots >= currentMax) {
+              if (hScore !== gScore) {
+                await roomRef.update({ status: "finished" });
+              } else {
+                await roomRef.update({
+                  shotIndex: completedShots,
+                  suddenDeath: true,
+                  suddenDeathBannerShown: true,
+                });
+              }
             } else {
-              roomRef.update({
-                shotIndex: completedShots,
-                suddenDeath: true,
-                suddenDeathBannerShown: true,
-              });
+              await roomRef.update({ shotIndex: completedShots });
             }
           } else {
-            roomRef.update({ shotIndex: completedShots });
+            if (hCorrect !== gCorrect) {
+              await roomRef.update({ status: "finished" });
+            } else {
+              await roomRef.update({
+                shotIndex: completedShots,
+                suddenDeath: true,
+              });
+            }
           }
-        } else {
-          // En muerte súbita: termina solo si uno acierta y el otro falla
-          if (hostCorrect !== guestCorrect) {
-            roomRef.update({ status: "finished" });
-          } else {
-            roomRef.update({
-              shotIndex: completedShots,
-              suddenDeath: true,
-            });
-          }
+        } catch {
+          tandaAdvancingShot = null;
         }
       }, FEEDBACK_DELAY_MS);
     }
@@ -2940,18 +2965,17 @@ function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKe
   const correctIndex = Number(q.answer);
   let shotSubmitted = false;
 
-  const submitShot = isCorrect => {
+  const submitShot = async isCorrect => {
     if (shotSubmitted || !roomRef || !duelRole) return;
     shotSubmitted = true;
     clearQuestionTimer();
     clearPersistedQuestionTimer();
     recordAnswer(normDiff, normCat, isCorrect, "duel");
 
-    roomRef.child(`shots/${shotIndex}/${duelRole}`).set({ correct: isCorrect }).then(() => {
-      if (isCorrect) {
-        roomRef.child(`${duelRole}/score`).transaction(s => (Number(s) || 0) + 1);
-      }
-    });
+    if (isCorrect) {
+      await roomRef.child(`${duelRole}/score`).transaction(s => (Number(s) || 0) + 1);
+    }
+    await roomRef.child(`shots/${shotIndex}/${duelRole}`).set({ correct: isCorrect });
   };
 
   q.options.forEach((opt, i) => {
