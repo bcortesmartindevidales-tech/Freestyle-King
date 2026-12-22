@@ -239,6 +239,13 @@ function clearAuthSession() {
   } catch {}
 }
 
+function getStatsStorageKeyForSession(session = loadAuthSession()) {
+  if (session && !session.guest && session.uid) {
+    return `${STATS_STORAGE_KEY}_${session.uid}`;
+  }
+  return `${STATS_STORAGE_KEY}_guest`;
+}
+
 function setAuthError(msg) {
   if (!authErrorTextEl) return;
   if (!msg) {
@@ -426,9 +433,10 @@ function normalizeStats(parsed) {
   return base;
 }
 
-function loadStats() {
+function loadStats(session = loadAuthSession()) {
   try {
-    const raw = localStorage.getItem(STATS_STORAGE_KEY);
+    const key = getStatsStorageKeyForSession(session);
+    const raw = localStorage.getItem(key);
     if (!raw) return createEmptyStats();
     return normalizeStats(JSON.parse(raw));
   } catch {
@@ -436,15 +444,16 @@ function loadStats() {
   }
 }
 
-function syncStatsToCloudIfRegistered(stats) {
-  const session = loadAuthSession();
+function syncStatsToCloudIfRegistered(stats, session = loadAuthSession()) {
   if (!db || !session || session.guest || !session.uid) return;
   db.ref(`users/${session.uid}/stats`).set(stats).catch(() => {});
 }
 
 function saveStats(stats) {
-  localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
-  syncStatsToCloudIfRegistered(stats);
+  const session = loadAuthSession();
+  const key = getStatsStorageKeyForSession(session);
+  localStorage.setItem(key, JSON.stringify(stats));
+  syncStatsToCloudIfRegistered(stats, session);
 }
 
 function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
@@ -618,6 +627,7 @@ function deleteAccountData() {
   const session = loadAuthSession();
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   localStorage.removeItem(STATS_STORAGE_KEY);
+  localStorage.removeItem(getStatsStorageKeyForSession(session));
   clearAuthSession();
 
   if (db && session && !session.guest && session.uid) {
@@ -895,8 +905,13 @@ inputInitialUsername.addEventListener("input", () => {
 btnConfirmInitialUsername.onclick = () => {
   const name = inputInitialUsername.value.trim();
   if (!name) return;
-  saveAuthSession({ uid: null, username: name, guest: true });
+  const guestSession = { uid: null, username: name, guest: true };
+  saveAuthSession(guestSession);
   localStorage.setItem(USERNAME_STORAGE_KEY, name);
+  const guestKey = getStatsStorageKeyForSession(guestSession);
+  if (!localStorage.getItem(guestKey)) {
+    localStorage.setItem(guestKey, JSON.stringify(createEmptyStats()));
+  }
   inputInitialUsername.value = "";
   updateUsernameUI();
   showScreen("home");
@@ -938,16 +953,12 @@ btnAuthSubmit.onclick = async () => {
     const userData = userSnap.val() || {};
     const displayUsername = userData.username || username;
 
-    saveAuthSession({ uid: account.uid, username: displayUsername, guest: false });
+    const userSession = { uid: account.uid, username: displayUsername, guest: false };
+    saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, displayUsername);
 
-    const localStats = loadStats();
-    const cloudStats = userData.stats ? normalizeStats(userData.stats) : null;
-    if (cloudStats && cloudStats.total > 0) {
-      localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(cloudStats));
-    } else if (localStats.total > 0) {
-      await db.ref(`users/${account.uid}/stats`).set(localStats);
-    }
+    const cloudStats = userData.stats ? normalizeStats(userData.stats) : createEmptyStats();
+    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(cloudStats));
 
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -985,7 +996,7 @@ btnRegisterConfirm.onclick = async () => {
 
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
-    const localStats = loadStats();
+    const freshStats = createEmptyStats();
 
     await accRef.set({
       uid,
@@ -998,11 +1009,13 @@ btnRegisterConfirm.onclick = async () => {
       uid,
       username,
       createdAt: Date.now(),
-      stats: localStats,
+      stats: freshStats,
     });
 
-    saveAuthSession({ uid, username, guest: false });
+    const userSession = { uid, username, guest: false };
+    saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
+    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
     inputAuthPassword.value = "";
     updateUsernameUI();
     showScreen("home");
@@ -1097,7 +1110,11 @@ btnConfirmChangeName.onclick = () => {
 
 // Configuración: Cerrar sesión
 document.getElementById("btn-logout").onclick = () => {
+  const session = loadAuthSession();
   resetDuelSession(true);
+  localStorage.removeItem(getStatsStorageKeyForSession(session));
+  localStorage.removeItem(STATS_STORAGE_KEY);
+  localStorage.removeItem(USERNAME_STORAGE_KEY);
   clearAuthSession();
   inputAuthUsername.value = "";
   inputAuthPassword.value = "";
