@@ -51,7 +51,7 @@ input[type="password"] {
   border-top: 1px solid #d1d5db;
 }
 
-/* Cabecera de la pantalla principal */
+/* Cabecera de la pantalla principal + desplegable de perfil */
 .home-header {
   display: flex;
   align-items: center;
@@ -63,11 +63,228 @@ input[type="password"] {
   margin: 0;
 }
 
+.profile-menu-wrapper {
+  position: relative;
+}
+
 .username-badge {
   font-weight: 700;
   font-size: 15px;
   text-align: right;
   word-break: break-word;
+}
+
+.username-btn {
+  background: #f3f4f6;
+  border: 2px solid #111827;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.profile-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: 260px;
+  background: #ffffff;
+  border: 2px solid #111827;
+  border-radius: 8px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 500;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.dropdown-item {
+  width: 100%;
+  text-align: left;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dropdown-requests {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.dropdown-request-item {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 8px;
+  background: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dropdown-request-msg {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.dropdown-request-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.btn-mini-reject,
+.btn-mini-accept {
+  padding: 6px 8px;
+  font-size: 13px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.btn-mini-reject {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #ef4444;
+}
+
+.btn-mini-accept {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #16a34a;
+  font-weight: 700;
+}
+
+/* Pantalla Perfil */
+.profile-card {
+  align-items: center;
+  text-align: center;
+}
+
+.profile-username {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 900;
+}
+
+.profile-uid {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.profile-joined {
+  margin: 0;
+  font-size: 14px;
+  color: #374151;
+}
+
+.profile-medals-section {
+  width: 100%;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #d1d5db;
+  text-align: left;
+}
+
+.medals-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.medal-badge {
+  border: 1px solid #111827;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #f3f4f6;
+}
+
+/* Pantalla Amigos */
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friend-row {
+  border: 2px solid #111827;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friend-row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.friend-name {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.friend-dots-btn {
+  padding: 4px 10px;
+  font-size: 18px;
+  line-height: 1;
+  background: #f3f4f6;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.friend-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.friend-menu-item,
+.friend-menu-subitem {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  font-size: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.friend-menu-item.danger {
+  color: #b91c1c;
+  border-color: #ef4444;
+  background: #fef2f2;
+}
+
+.friend-duel-submenu {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.friend-menu-subitem {
+  text-align: center;
+  font-weight: 600;
+}
+
+.add-friend-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .card {

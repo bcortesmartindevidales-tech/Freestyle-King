@@ -61,7 +61,7 @@
       "Aczino, incluso el peor de ellos te da mil vueltas"
     ],
     "answer": 0
-  },  {
+  }, {
     "id": 6,
     "category": "completar_rima",
     "difficulty": "facil",
@@ -73,7 +73,55 @@
       "pero si pretendías ganarme por lo menos no te las pienses"
     ],
     "answer": 1
-  }, {
+  },{
+    "id": 7,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En FMS España 2019, Bnet le dice a Chuty: 'La diferencia entre los dos te la digo, cabrón, te respetan los del TikTok, _'",
+    "options": [
+      "a mí los eruditos",
+      "a mí los del hip-hop",
+      "no te creas un distinto",
+      "pero eres malísimo"
+    ],
+    "answer": 1
+  },{
+    "id": 8,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En octavos de RB Inter 2016, Jony Beltrán le dice a Chuty: 'En la tarima yo le escupo fuego, _'",
+    "options": [
+      "para ti yo soy la muerte, para mí solo eres un juego",
+      "primero pasa de octavos, del trofeo hablamos luego",
+      "tengo el doble tempo, y el doble de huevos",
+      "hasta que te quemes tanto que se muera hasta tu ego"
+    ],
+    "answer": 2
+  },{
+    "id": 9,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En FMS Argentina 2018, Papo le dice a Cacha: 'Dicen que Cacha me la agita, _'",
+    "options": [
+      "y ya me duele la colita",
+      "con su facha vietnamita",
+      "porque es una putita",
+      "de una forma tremendita"
+    ],
+    "answer": 1
+  },{
+    "id": 10,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la RB Inter 2015, celebrada en Chile, Dtoke le dice a Arkano: 'Me covierte en polvo, y él lo para, me convierte en polvo, _'",
+    "options": [
+      "pero se lo echo en la cara",
+      "y mis petardos te disparan",
+      "ahora decímelo a la cara",
+      "pero yo soy polvo de hadas"
+    ],
+    "answer": 0
+  },{
     "id": 11,
     "category": "completar_rima",
     "difficulty": "medio",
@@ -113,7 +161,7 @@
     "id": 14,
     "category": "completar_rima",
     "difficulty": "medio",
-    "question": "En la final de RB España 2024, Gazir le dijo a Alek: 'Tengo estudiadas todas las posibiliades, _'",
+    "question": "En la final de RB España 2024, Gazir le dijo a Alek: 'Tengo estudiadas todas las posibilidades, _'",
     "options": [
       "y de que tú ganes no hay opciones reales",
       "y en todas ellas le dejo en pañales",
@@ -461,7 +509,7 @@
     "id": 52,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿Quién le dijo a Kaiser: 'Hablas de Teorema recordando a tu amigo, lo hubieras apoyado, no lo hubieras sustituido'",
+    "question": "¿Quién le dijo a Kaiser: 'Hablas de Teorema recordando a tu amigo, lo hubieras apoyado, no lo hubieras sustituido'?",
     "options": [
       "Nitro",
       "Chuty",
@@ -614,6 +662,18 @@
     ],
     "answer": 1
   }, {
+    "id": 65,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Papo: 'Vos no sos un gordo forro, yo necesito un forro gordo para este polvo porno'?",
+    "options": [
+      "Cacha",
+      "Wos",
+      "Replik",
+      "MKS"
+    ],
+    "answer": 2
+  }, {
     "id": 71,
     "category": "quien_lo_dijo",
     "difficulty": "dificil",
@@ -746,6 +806,18 @@
     ],
     "answer": 3
   }, {
+    "id": 82,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién fue a la RB Inter 2017, celebrada en México, vestido con la mítica sudadera verde de Aczino?",
+    "options": [
+      "Arkano",
+      "Wos",
+      "Skone",
+      "Chuty"
+    ],
+    "answer": 0
+  }, {
     "id": 86,
     "category": "quien_lo_hizo",
     "difficulty": "medio",
@@ -815,6 +887,18 @@
       "Serko Fu",
       "Queen Mary",
       "Cayu"
+    ],
+    "answer": 3
+  }, {
+    "id": 98,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿Quién se tiró al suelo en mitad de una intervención y dijo 'Hola, soy el Skone y no siento las piernas'?",
+    "options": [
+      "Kaiser",
+      "Teorema",
+      "Blon",
+      "Arkano"
     ],
     "answer": 3
   }, {
@@ -962,6 +1046,18 @@
     ],
     "answer": 1
   }, {
+    "id": 116,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿A qué freestyler se le conoce como 'el vikingo'?",
+    "options": [
+      "Lobo Estepario",
+      "Rapder",
+      "Papo",
+      "Mnak"
+    ],
+    "answer": 3
+  }, {
     "id": 121,
     "category": "curiosidades",
     "difficulty": "dificil",
@@ -997,5 +1093,29 @@
       "Por una operación de la espalda por hernias discales"
     ],
     "answer": 3
+  }, {
+    "id": 124,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Qué freestyler tenía el nombre 'New Era' antes de tener su nombre actual?",
+    "options": [
+      "Replik",
+      "Gazir",
+      "Vijay Kesh",
+      "El Menor"
+    ],
+    "answer": 2
+  }, {
+    "id": 125,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Cuál de los siguientes era un argumento recurrente en FMS España 2020 para atacar a Gazir?",
+    "options": [
+      "Que trabajaba en el campo y lo dejó por el freestyle",
+      "Que hacía canciones sobre la depresión",
+      "Que no mantiene relación con sus padres",
+      "Que es adoptado"
+    ],
+    "answer": 1
   }
 ]

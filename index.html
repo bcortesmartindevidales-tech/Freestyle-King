@@ -61,7 +61,14 @@
   <section id="screen-home" class="screen hidden">
     <div class="home-header">
       <h1>Freestyle King</h1>
-      <span id="home-username" class="username-badge"></span>
+      <div class="profile-menu-wrapper">
+        <button id="home-username" class="username-badge username-btn" type="button" aria-expanded="false"></button>
+        <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
+          <button id="btn-menu-profile" class="dropdown-item" type="button" role="menuitem">Perfil</button>
+          <button id="btn-menu-friends" class="dropdown-item" type="button" role="menuitem">Amigos</button>
+          <div id="dropdown-requests-container" class="dropdown-requests"></div>
+        </div>
+      </div>
     </div>
     <button id="btn-go-setup">Partida</button>
     <button id="btn-go-1v1" type="button">Duelo</button>
@@ -69,6 +76,44 @@
     <button id="btn-go-stats" type="button">Estadísticas</button>
     <button id="btn-go-settings" type="button">Configuración</button>
     <p id="home-notice" class="notice-text hidden"></p>
+  </section>
+
+  <!-- Pantalla Perfil -->
+  <section id="screen-profile" class="screen hidden">
+    <h2>Perfil</h2>
+    <div class="card profile-card">
+      <p id="profile-username" class="profile-username">Usuario</p>
+      <p id="profile-uid" class="profile-uid">ID: FK-00000000</p>
+      <p id="profile-joined" class="profile-joined">Se unió el --/--/----</p>
+      <div class="profile-medals-section">
+        <h3>Medallas</h3>
+        <div id="profile-medals-list" class="medals-grid"></div>
+      </div>
+    </div>
+    <button id="btn-profile-back" type="button">Atrás</button>
+  </section>
+
+  <!-- Pantalla Amigos -->
+  <section id="screen-friends" class="screen hidden">
+    <h2>Amigos</h2>
+    <div id="friends-list" class="friends-list"></div>
+
+    <div class="card add-friend-card">
+      <button id="btn-toggle-add-friend" type="button">Añadir amigo</button>
+      <div id="add-friend-panel" class="add-friend-panel hidden">
+        <input
+          id="input-add-friend-id"
+          type="text"
+          placeholder="Introduce el ID del jugador (ej. FK-A1B2C3D4)"
+          maxlength="24"
+          autocomplete="off"
+        />
+        <button id="btn-send-friend-request" type="button" disabled>Enviar solicitud</button>
+        <p id="add-friend-feedback" class="muted hidden"></p>
+      </div>
+    </div>
+
+    <button id="btn-friends-back" type="button">Atrás</button>
   </section>
 
   <section id="screen-1v1" class="screen hidden">

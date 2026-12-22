@@ -52,6 +52,19 @@ let isIntentionalDuelExit = false;
 let roundTransitionKey = null;
 let rematchInProgress = false;
 
+// Suscripciones sociales en RTDB
+let socialUid = null;
+let friendsRef = null;
+let friendsListener = null;
+let friendRequestsRef = null;
+let friendRequestsListener = null;
+let duelChallengesRef = null;
+let duelChallengesListener = null;
+let friendsCache = {};
+let friendRequestsCache = {};
+let duelChallengesCache = {};
+let openFriendMenuUid = null;
+
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
 const FLASH_INTRO_TOTAL_MS = 4000;
@@ -94,6 +107,8 @@ const DUEL_MODE_LABELS = {
 const screens = {
   onboarding: document.getElementById("screen-onboarding"),
   home: document.getElementById("screen-home"),
+  profile: document.getElementById("screen-profile"),
+  friends: document.getElementById("screen-friends"),
   duelLobby: document.getElementById("screen-1v1"),
   stats: document.getElementById("screen-stats"),
   settings: document.getElementById("screen-settings"),
@@ -111,7 +126,7 @@ const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
 const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
 
-// Elementos de auth, usuario, configuración, Duelo y juego
+// Elementos de auth, perfil, amigos, configuración, Duelo y juego
 const authTitleEl = document.getElementById("auth-title");
 const inputAuthUsername = document.getElementById("input-auth-username");
 const inputAuthPassword = document.getElementById("input-auth-password");
@@ -128,6 +143,23 @@ const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-u
 const btnGuestBackToLogin = document.getElementById("btn-guest-back-to-login");
 
 const homeUsernameEl = document.getElementById("home-username");
+const profileDropdownEl = document.getElementById("profile-dropdown");
+const btnMenuProfileEl = document.getElementById("btn-menu-profile");
+const btnMenuFriendsEl = document.getElementById("btn-menu-friends");
+const dropdownRequestsContainerEl = document.getElementById("dropdown-requests-container");
+
+const profileUsernameEl = document.getElementById("profile-username");
+const profileUidEl = document.getElementById("profile-uid");
+const profileJoinedEl = document.getElementById("profile-joined");
+const profileMedalsListEl = document.getElementById("profile-medals-list");
+
+const friendsListEl = document.getElementById("friends-list");
+const btnToggleAddFriendEl = document.getElementById("btn-toggle-add-friend");
+const addFriendPanelEl = document.getElementById("add-friend-panel");
+const inputAddFriendIdEl = document.getElementById("input-add-friend-id");
+const btnSendFriendRequestEl = document.getElementById("btn-send-friend-request");
+const addFriendFeedbackEl = document.getElementById("add-friend-feedback");
+
 const homeNoticeEl = document.getElementById("home-notice");
 const statsContentEl = document.getElementById("stats-content");
 const qTimerEl = document.getElementById("q-timer");
@@ -190,6 +222,10 @@ function normalizeUsernameKey(username) {
     .replace(/[.#$/[\]]/g, "_");
 }
 
+function normalizeUserId(uid) {
+  return String(uid || "").trim().toUpperCase();
+}
+
 function generateImmutableUserId() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let id = "FK-";
@@ -206,7 +242,6 @@ async function hashPassword(password) {
     const buf = await window.crypto.subtle.digest("SHA-256", enc);
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
   }
-  // Fallback si no hay SubtleCrypto
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -625,6 +660,7 @@ function saveUsername(name) {
 
 function deleteAccountData() {
   const session = loadAuthSession();
+  cleanupSocialSubscriptions();
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   localStorage.removeItem(STATS_STORAGE_KEY);
   localStorage.removeItem(getStatsStorageKeyForSession(session));
@@ -638,6 +674,34 @@ function deleteAccountData() {
   updateUsernameUI();
 }
 
+function formatDateEs(timestamp) {
+  const ts = Number(timestamp);
+  if (!Number.isFinite(ts) || ts <= 0) return "--/--/----";
+  const d = new Date(ts);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function closeProfileDropdown() {
+  if (!profileDropdownEl) return;
+  profileDropdownEl.classList.add("hidden");
+  homeUsernameEl.setAttribute("aria-expanded", "false");
+}
+
+function toggleProfileDropdown() {
+  if (!profileDropdownEl) return;
+  const isOpen = !profileDropdownEl.classList.contains("hidden");
+  if (isOpen) {
+    closeProfileDropdown();
+  } else {
+    renderDropdownRequests();
+    profileDropdownEl.classList.remove("hidden");
+    homeUsernameEl.setAttribute("aria-expanded", "true");
+  }
+}
+
 function updateUsernameUI() {
   const session = loadAuthSession();
   const name = getSavedUsername();
@@ -645,12 +709,414 @@ function updateUsernameUI() {
     homeUsernameEl.textContent = "";
     return;
   }
-  homeUsernameEl.textContent = session?.guest ? `${name} (Invitado)` : name;
+  const pendingCount =
+    Object.keys(friendRequestsCache || {}).length +
+    Object.keys(duelChallengesCache || {}).length;
+  const label = session?.guest ? `${name} (Invitado)` : name;
+  homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${pendingCount}` : label;
+}
+
+// --- Sistema social: Amigos, solicitudes de amistad y retos de duelo ---
+function cleanupSocialSubscriptions() {
+  if (friendsRef && friendsListener) friendsRef.off("value", friendsListener);
+  if (friendRequestsRef && friendRequestsListener) friendRequestsRef.off("value", friendRequestsListener);
+  if (duelChallengesRef && duelChallengesListener) duelChallengesRef.off("value", duelChallengesListener);
+  friendsRef = null;
+  friendsListener = null;
+  friendRequestsRef = null;
+  friendRequestsListener = null;
+  duelChallengesRef = null;
+  duelChallengesListener = null;
+  socialUid = null;
+  friendsCache = {};
+  friendRequestsCache = {};
+  duelChallengesCache = {};
+  openFriendMenuUid = null;
+  renderDropdownRequests();
+  updateUsernameUI();
+}
+
+function setupSocialSubscriptions(session = loadAuthSession()) {
+  if (!db || !session || session.guest || !session.uid) {
+    cleanupSocialSubscriptions();
+    return;
+  }
+  if (socialUid === session.uid && friendsRef) return;
+
+  cleanupSocialSubscriptions();
+  socialUid = session.uid;
+
+  friendsRef = db.ref(`users/${socialUid}/friends`);
+  friendsListener = snap => {
+    friendsCache = snap.val() || {};
+    if (!screens.friends.classList.contains("hidden")) {
+      renderFriendsList();
+    }
+  };
+  friendsRef.on("value", friendsListener);
+
+  friendRequestsRef = db.ref(`users/${socialUid}/friendRequests`);
+  friendRequestsListener = snap => {
+    friendRequestsCache = snap.val() || {};
+    renderDropdownRequests();
+    updateUsernameUI();
+  };
+  friendRequestsRef.on("value", friendRequestsListener);
+
+  duelChallengesRef = db.ref(`users/${socialUid}/duelChallenges`);
+  duelChallengesListener = snap => {
+    duelChallengesCache = snap.val() || {};
+    renderDropdownRequests();
+    updateUsernameUI();
+  };
+  duelChallengesRef.on("value", duelChallengesListener);
+}
+
+function renderDropdownRequests() {
+  if (!dropdownRequestsContainerEl) return;
+  dropdownRequestsContainerEl.innerHTML = "";
+
+  const reqEntries = Object.entries(friendRequestsCache || {});
+  const challengeEntries = Object.entries(duelChallengesCache || {});
+
+  if (reqEntries.length === 0 && challengeEntries.length === 0) {
+    return;
+  }
+
+  reqEntries.forEach(([fromUid, req]) => {
+    const fromName = req?.fromUsername || fromUid;
+    const item = document.createElement("div");
+    item.className = "dropdown-request-item";
+
+    const msg = document.createElement("p");
+    msg.className = "dropdown-request-msg";
+    msg.textContent = `¡${fromName} ha solicitado ser tu amigo!`;
+
+    const actions = document.createElement("div");
+    actions.className = "dropdown-request-actions";
+
+    const btnReject = document.createElement("button");
+    btnReject.type = "button";
+    btnReject.className = "btn-mini-reject";
+    btnReject.textContent = "Rechazar";
+    btnReject.onclick = () => rejectFriendRequest(fromUid);
+
+    const btnAccept = document.createElement("button");
+    btnAccept.type = "button";
+    btnAccept.className = "btn-mini-accept";
+    btnAccept.textContent = "Aceptar";
+    btnAccept.onclick = () => acceptFriendRequest(fromUid, fromName);
+
+    actions.appendChild(btnReject);
+    actions.appendChild(btnAccept);
+    item.appendChild(msg);
+    item.appendChild(actions);
+    dropdownRequestsContainerEl.appendChild(item);
+  });
+
+  challengeEntries.forEach(([challengeId, ch]) => {
+    const fromName = ch?.fromUsername || ch?.fromUid || "Un amigo";
+    const modeLabel = DUEL_MODE_LABELS[ch?.mode] || ch?.mode || "Clásico";
+    const item = document.createElement("div");
+    item.className = "dropdown-request-item";
+
+    const msg = document.createElement("p");
+    msg.className = "dropdown-request-msg";
+    msg.textContent = `¡${fromName} te ha retado a un duelo (${modeLabel})!`;
+
+    const actions = document.createElement("div");
+    actions.className = "dropdown-request-actions";
+
+    const btnReject = document.createElement("button");
+    btnReject.type = "button";
+    btnReject.className = "btn-mini-reject";
+    btnReject.textContent = "Rechazar";
+    btnReject.onclick = () => rejectDuelChallenge(challengeId);
+
+    const btnAccept = document.createElement("button");
+    btnAccept.type = "button";
+    btnAccept.className = "btn-mini-accept";
+    btnAccept.textContent = "Aceptar";
+    btnAccept.onclick = () => acceptDuelChallenge(challengeId, ch);
+
+    actions.appendChild(btnReject);
+    actions.appendChild(btnAccept);
+    item.appendChild(msg);
+    item.appendChild(actions);
+    dropdownRequestsContainerEl.appendChild(item);
+  });
+}
+
+async function sendFriendRequestByUid(targetUidRaw, feedbackTargetEl = addFriendFeedbackEl) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) {
+    if (feedbackTargetEl) {
+      feedbackTargetEl.textContent = "Inicia sesión con cuenta para usar amigos.";
+      feedbackTargetEl.classList.remove("hidden");
+    }
+    return false;
+  }
+
+  const targetUid = normalizeUserId(targetUidRaw);
+  if (!targetUid) return false;
+  if (targetUid === session.uid) {
+    if (feedbackTargetEl) {
+      feedbackTargetEl.textContent = "No puedes enviarte solicitud a ti mismo.";
+      feedbackTargetEl.classList.remove("hidden");
+    }
+    return false;
+  }
+
+  if (friendsCache && friendsCache[targetUid]) {
+    if (feedbackTargetEl) {
+      feedbackTargetEl.textContent = "Ya es tu amigo.";
+      feedbackTargetEl.classList.remove("hidden");
+    }
+    return false;
+  }
+
+  const targetSnap = await db.ref(`users/${targetUid}`).once("value");
+  if (!targetSnap.exists()) {
+    if (feedbackTargetEl) {
+      feedbackTargetEl.textContent = "No existe ningún jugador con ese ID.";
+      feedbackTargetEl.classList.remove("hidden");
+    }
+    return false;
+  }
+
+  await db.ref(`users/${targetUid}/friendRequests/${session.uid}`).set({
+    fromUid: session.uid,
+    fromUsername: session.username,
+    createdAt: Date.now(),
+  });
+
+  if (feedbackTargetEl) {
+    feedbackTargetEl.textContent = "Solicitud de amistad enviada.";
+    feedbackTargetEl.classList.remove("hidden");
+  }
+  return true;
+}
+
+async function acceptFriendRequest(fromUid, fromUsername) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  const myUid = session.uid;
+  const myUsername = session.username;
+
+  await db.ref(`users/${myUid}/friends/${fromUid}`).set({
+    uid: fromUid,
+    username: fromUsername,
+    since: Date.now(),
+  });
+  await db.ref(`users/${fromUid}/friends/${myUid}`).set({
+    uid: myUid,
+    username: myUsername,
+    since: Date.now(),
+  });
+  await db.ref(`users/${myUid}/friendRequests/${fromUid}`).remove();
+}
+
+async function rejectFriendRequest(fromUid) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  await db.ref(`users/${session.uid}/friendRequests/${fromUid}`).remove();
+}
+
+async function removeFriend(friendUid) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  await db.ref(`users/${session.uid}/friends/${friendUid}`).remove();
+  await db.ref(`users/${friendUid}/friends/${session.uid}`).remove();
+  openFriendMenuUid = null;
+}
+
+async function sendDuelChallenge(friendUid, mode) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  const challengeId = `${session.uid}_${Date.now()}`;
+  await db.ref(`users/${friendUid}/duelChallenges/${challengeId}`).set({
+    fromUid: session.uid,
+    fromUsername: session.username,
+    mode,
+    roomCode: null,
+    createdAt: Date.now(),
+  });
+  openFriendMenuUid = null;
+  renderFriendsList();
+  showHomeNotice(`Reto (${DUEL_MODE_LABELS[mode] || mode}) enviado.`);
+}
+
+async function acceptDuelChallenge(challengeId, challenge) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid || !challenge) return;
+  const mode = challenge.mode || "clasico";
+  const code = generateRoomCode(6);
+
+  const roomData = buildInitialRoomPayload(mode, challenge.fromUsername || "Rival", flashQuestionCount);
+  roomData.host.uid = challenge.fromUid || null;
+  roomData.status = getIntroStatusForMode(mode);
+  roomData.guest = { name: session.username, uid: session.uid, score: 0 };
+  roomData.presence.guest = { online: true, disconnectedAt: null, left: false };
+
+  await db.ref(`rooms/${code}`).set(roomData);
+  if (challenge.fromUid) {
+    await db.ref(`users/${challenge.fromUid}/duelChallenges/${challengeId}`).set({
+      fromUid: session.uid,
+      fromUsername: session.username,
+      mode,
+      roomCode: code,
+      accepted: true,
+      createdAt: Date.now(),
+    });
+  }
+  await db.ref(`users/${session.uid}/duelChallenges/${challengeId}`).remove();
+
+  closeProfileDropdown();
+  duelRole = "guest";
+  duelResultRecordedForMatch = false;
+  clearPersistedQuestionTimer();
+  subscribeToRoom(code);
+}
+
+async function rejectDuelChallenge(challengeId) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  await db.ref(`users/${session.uid}/duelChallenges/${challengeId}`).remove();
+}
+
+function renderFriendsList() {
+  if (!friendsListEl) return;
+  friendsListEl.innerHTML = "";
+
+  const session = loadAuthSession();
+  if (!session || session.guest || !session.uid) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Inicia sesión con cuenta para gestionar tus amigos.";
+    friendsListEl.appendChild(empty);
+    return;
+  }
+
+  const entries = Object.entries(friendsCache || {});
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted";
+    empty.textContent = "Aún no tienes amigos añadidos.";
+    friendsListEl.appendChild(empty);
+    return;
+  }
+
+  entries.forEach(([uid, friend]) => {
+    const row = document.createElement("div");
+    row.className = "friend-row";
+
+    const main = document.createElement("div");
+    main.className = "friend-row-main";
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "friend-name";
+    nameEl.textContent = friend?.username || uid;
+
+    const btnDots = document.createElement("button");
+    btnDots.type = "button";
+    btnDots.className = "friend-dots-btn";
+    btnDots.textContent = "⋮";
+    btnDots.setAttribute("aria-label", "Opciones de amigo");
+
+    const menu = document.createElement("div");
+    menu.className = `friend-menu ${openFriendMenuUid === uid ? "" : "hidden"}`;
+
+    const btnDuel = document.createElement("button");
+    btnDuel.type = "button";
+    btnDuel.className = "friend-menu-item";
+    btnDuel.textContent = "Retar a un duelo";
+
+    const subMenu = document.createElement("div");
+    subMenu.className = "friend-duel-submenu hidden";
+
+    [
+      ["clasico", "Clásico"],
+      ["flash", "Flash"],
+      ["tanda", "Tanda"],
+    ].forEach(([modeKey, modeLabel]) => {
+      const btnMode = document.createElement("button");
+      btnMode.type = "button";
+      btnMode.className = "friend-menu-subitem";
+      btnMode.textContent = modeLabel;
+      btnMode.onclick = () => sendDuelChallenge(uid, modeKey);
+      subMenu.appendChild(btnMode);
+    });
+
+    btnDuel.onclick = () => {
+      subMenu.classList.toggle("hidden");
+    };
+
+    const btnRemove = document.createElement("button");
+    btnRemove.type = "button";
+    btnRemove.className = "friend-menu-item danger";
+    btnRemove.textContent = "Eliminar amigo";
+    btnRemove.onclick = () => removeFriend(uid);
+
+    menu.appendChild(btnDuel);
+    menu.appendChild(subMenu);
+    menu.appendChild(btnRemove);
+
+    btnDots.onclick = () => {
+      openFriendMenuUid = openFriendMenuUid === uid ? null : uid;
+      renderFriendsList();
+    };
+
+    main.appendChild(nameEl);
+    main.appendChild(btnDots);
+    row.appendChild(main);
+    row.appendChild(menu);
+    friendsListEl.appendChild(row);
+  });
+}
+
+async function renderProfileScreen() {
+  const session = loadAuthSession();
+  const name = getSavedUsername() || "Usuario";
+  profileUsernameEl.textContent = name;
+
+  if (!session || session.guest || !session.uid) {
+    profileUidEl.textContent = "ID: Invitado";
+    profileJoinedEl.textContent = "Sesión local sin fecha de registro";
+    profileMedalsListEl.innerHTML = '<p class="muted">Sin medallas todavía.</p>';
+    return;
+  }
+
+  profileUidEl.textContent = `ID: ${session.uid}`;
+  profileJoinedEl.textContent = "Se unió el --/--/----";
+
+  if (db) {
+    try {
+      const snap = await db.ref(`users/${session.uid}`).once("value");
+      const data = snap.val() || {};
+      if (data.username) profileUsernameEl.textContent = data.username;
+      profileJoinedEl.textContent = `Se unió el ${formatDateEs(data.createdAt)}`;
+      const medals = Array.isArray(data.medals) ? data.medals : Object.values(data.medals || {});
+      if (medals.length === 0) {
+        profileMedalsListEl.innerHTML = '<p class="muted">Aún no tienes medallas.</p>';
+      } else {
+        profileMedalsListEl.innerHTML = "";
+        medals.forEach(m => {
+          const badge = document.createElement("span");
+          badge.className = "medal-badge";
+          badge.textContent = typeof m === "string" ? m : (m?.name || "Medalla");
+          profileMedalsListEl.appendChild(badge);
+        });
+      }
+    } catch {
+      profileMedalsListEl.innerHTML = '<p class="muted">No se pudieron cargar las medallas.</p>';
+    }
+  }
 }
 
 function closeModals() {
   modalChangeName.classList.add("hidden");
   modalDeleteAccount.classList.add("hidden");
+  closeProfileDropdown();
 }
 
 function normalizeText(value) {
@@ -805,6 +1271,19 @@ function showScreen(name) {
     syncAuthUI("login");
   }
 
+  if (name === "profile") {
+    renderProfileScreen();
+  }
+
+  if (name === "friends") {
+    openFriendMenuUid = null;
+    addFriendPanelEl.classList.add("hidden");
+    addFriendFeedbackEl.classList.add("hidden");
+    inputAddFriendIdEl.value = "";
+    btnSendFriendRequestEl.disabled = true;
+    renderFriendsList();
+  }
+
   if (name === "setup") {
     selectedCount = null;
     countButtons.forEach(b => b.classList.remove("active"));
@@ -856,6 +1335,8 @@ function bootApp() {
     return;
   }
 
+  setupSocialSubscriptions(session);
+
   const savedDuel = loadDuelSession();
   if (savedDuel && db) {
     duelRole = savedDuel.role;
@@ -870,6 +1351,60 @@ fetch("preguntas.json")
   .then(data => { allQuestions = Array.isArray(data) ? data : []; })
   .catch(() => { allQuestions = []; })
   .finally(() => { bootApp(); });
+
+// --- Menú desplegable de perfil en Inicio ---
+homeUsernameEl.onclick = e => {
+  e.stopPropagation();
+  toggleProfileDropdown();
+};
+
+document.addEventListener("click", e => {
+  if (
+    profileDropdownEl &&
+    !profileDropdownEl.classList.contains("hidden") &&
+    !profileDropdownEl.contains(e.target) &&
+    e.target !== homeUsernameEl
+  ) {
+    closeProfileDropdown();
+  }
+});
+
+btnMenuProfileEl.onclick = () => {
+  closeProfileDropdown();
+  showScreen("profile");
+};
+
+btnMenuFriendsEl.onclick = () => {
+  closeProfileDropdown();
+  showScreen("friends");
+};
+
+document.getElementById("btn-profile-back").onclick = () => showScreen("home");
+document.getElementById("btn-friends-back").onclick = () => showScreen("home");
+
+btnToggleAddFriendEl.onclick = () => {
+  addFriendPanelEl.classList.toggle("hidden");
+  addFriendFeedbackEl.classList.add("hidden");
+  if (!addFriendPanelEl.classList.contains("hidden")) {
+    inputAddFriendIdEl.focus();
+  }
+};
+
+inputAddFriendIdEl.addEventListener("input", () => {
+  const cleaned = normalizeUserId(inputAddFriendIdEl.value);
+  inputAddFriendIdEl.value = cleaned;
+  btnSendFriendRequestEl.disabled = cleaned.length < 4;
+  addFriendFeedbackEl.classList.add("hidden");
+});
+
+btnSendFriendRequestEl.onclick = async () => {
+  const targetUid = normalizeUserId(inputAddFriendIdEl.value);
+  if (!targetUid) return;
+  btnSendFriendRequestEl.disabled = true;
+  const ok = await sendFriendRequestByUid(targetUid, addFriendFeedbackEl);
+  if (ok) inputAddFriendIdEl.value = "";
+  btnSendFriendRequestEl.disabled = normalizeUserId(inputAddFriendIdEl.value).length < 4;
+};
 
 // --- Auth: Iniciar sesión / Registrarse / Invitado ---
 inputAuthUsername.addEventListener("input", () => {
@@ -912,6 +1447,7 @@ btnConfirmInitialUsername.onclick = () => {
   if (!localStorage.getItem(guestKey)) {
     localStorage.setItem(guestKey, JSON.stringify(createEmptyStats()));
   }
+  cleanupSocialSubscriptions();
   inputInitialUsername.value = "";
   updateUsernameUI();
   showScreen("home");
@@ -960,6 +1496,7 @@ btnAuthSubmit.onclick = async () => {
     const cloudStats = userData.stats ? normalizeStats(userData.stats) : createEmptyStats();
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(cloudStats));
 
+    setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
     showScreen("home");
@@ -1010,12 +1547,14 @@ btnRegisterConfirm.onclick = async () => {
       username,
       createdAt: Date.now(),
       stats: freshStats,
+      medals: [],
     });
 
     const userSession = { uid, username, guest: false };
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
+    setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
     showScreen("home");
@@ -1064,8 +1603,20 @@ btnDuelHomeEl.onclick = () => {
   showScreen("home");
 };
 
-btnDuelAddFriendEl.onclick = () => {
-  // Pendiente de implementar con sistema de amigos
+btnDuelAddFriendEl.onclick = async () => {
+  if (!latestRoomSnapshot || !duelRole) return;
+  const rivalRole = duelRole === "host" ? "guest" : "host";
+  const rivalUid = latestRoomSnapshot[rivalRole]?.uid;
+  if (!rivalUid) {
+    if (duelRematchStatusEl) {
+      duelRematchStatusEl.textContent = "El rival es invitado o no tiene ID de cuenta.";
+      duelRematchStatusEl.classList.remove("hidden");
+    }
+    return;
+  }
+  btnDuelAddFriendEl.disabled = true;
+  await sendFriendRequestByUid(rivalUid, duelRematchStatusEl);
+  btnDuelAddFriendEl.disabled = false;
 };
 
 btnDuelRematchEl.onclick = () => {
@@ -1112,6 +1663,7 @@ btnConfirmChangeName.onclick = () => {
 document.getElementById("btn-logout").onclick = () => {
   const session = loadAuthSession();
   resetDuelSession(true);
+  cleanupSocialSubscriptions();
   localStorage.removeItem(getStatsStorageKeyForSession(session));
   localStorage.removeItem(STATS_STORAGE_KEY);
   localStorage.removeItem(USERNAME_STORAGE_KEY);
@@ -1359,6 +1911,11 @@ function handleDuelFinishedRoom(room) {
 
   document.getElementById("result-message").textContent = msg;
   document.getElementById("result-score").textContent = `${label}: ${myVal} - ${rivalVal}`;
+
+  const rivalUid = room[rivalRole]?.uid;
+  const alreadyFriend = Boolean(rivalUid && friendsCache && friendsCache[rivalUid]);
+  btnDuelAddFriendEl.disabled = !rivalUid || alreadyFriend;
+  btnDuelAddFriendEl.textContent = alreadyFriend ? "Ya es tu amigo" : "Añadir a amigos";
 
   const declinedBy = room.rematchDeclinedBy || (room.presence?.[rivalRole]?.left ? rivalRole : null);
   const ready = room.rematchReady || {};
