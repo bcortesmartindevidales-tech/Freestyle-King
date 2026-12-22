@@ -51,6 +51,8 @@ let latestRoomSnapshot = null;
 let isIntentionalDuelExit = false;
 let roundTransitionKey = null;
 let rematchInProgress = false;
+let suddenDeathBannerTimeout = null;
+let shownSuddenDeathCycle = null;
 
 // Suscripciones sociales en RTDB
 let socialUid = null;
@@ -73,6 +75,7 @@ const FLASH_INTRO_TOTAL_MS = 4000;
 const FLASH_TIME_LABEL_MS = 500;
 const REMATCH_ACCEPTED_MS = 1200;
 const FEEDBACK_DELAY_MS = 1200;
+const SUDDEN_DEATH_BANNER_MS = 2600;
 
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
@@ -184,6 +187,52 @@ const duelP1El = document.getElementById("duel-p1");
 const duelP2El = document.getElementById("duel-p2");
 const duelRoomTagEl = document.getElementById("duel-room-tag");
 const duelRoundInfoEl = document.getElementById("duel-round-info");
+
+// Banner de muerte súbita (creado dinámicamente dentro de #screen-game)
+let suddenDeathBannerEl = null;
+function ensureSuddenDeathBanner() {
+  if (suddenDeathBannerEl) return suddenDeathBannerEl;
+  const gameScreen = screens.game;
+  if (!gameScreen) return null;
+  const el = document.createElement("p");
+  el.id = "sudden-death-banner";
+  el.className = "sudden-death-banner hidden";
+  el.textContent = "¡MUERTE SÚBITA! Un fallo decide el duelo.";
+  const optionsEl = document.getElementById("q-options");
+  if (optionsEl && optionsEl.parentNode === gameScreen) {
+    gameScreen.insertBefore(el, optionsEl);
+  } else {
+    gameScreen.appendChild(el);
+  }
+  suddenDeathBannerEl = el;
+  return el;
+}
+
+function showSuddenDeathNotice(cycleKey) {
+  const el = ensureSuddenDeathBanner();
+  if (!el) return;
+  if (shownSuddenDeathCycle === cycleKey) return;
+  shownSuddenDeathCycle = cycleKey;
+
+  el.classList.remove("hidden");
+  if (suddenDeathBannerTimeout !== null) {
+    clearTimeout(suddenDeathBannerTimeout);
+  }
+  suddenDeathBannerTimeout = window.setTimeout(() => {
+    suddenDeathBannerTimeout = null;
+    if (suddenDeathBannerEl) suddenDeathBannerEl.classList.add("hidden");
+  }, SUDDEN_DEATH_BANNER_MS);
+}
+
+function hideSuddenDeathNotice() {
+  if (suddenDeathBannerTimeout !== null) {
+    clearTimeout(suddenDeathBannerTimeout);
+    suddenDeathBannerTimeout = null;
+  }
+  if (suddenDeathBannerEl) {
+    suddenDeathBannerEl.classList.add("hidden");
+  }
+}
 
 const clasicoIntroMatchupEl = document.getElementById("clasico-intro-matchup");
 const flashIntroMatchupEl = document.getElementById("flash-intro-matchup");
@@ -777,7 +826,6 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     const raw = snap.val() || {};
     duelChallengesCache = raw;
 
-    // Si el rival aceptó un reto que enviamos, unirse de inmediato como host
     Object.entries(raw).forEach(([challengeId, ch]) => {
       if (!ch || !ch.accepted || !ch.roomCode) return;
       if (handledAcceptedChallenges.has(challengeId)) return;
@@ -1272,6 +1320,7 @@ function startQuestionTimer(normDiff, onExpire, persistKey = null) {
 function cleanupDuelSubscription() {
   clearIntroTimer();
   clearRematchTimer();
+  hideSuddenDeathNotice();
   if (roomRef && roomListener) {
     roomRef.off("value", roomListener);
   }
@@ -1299,6 +1348,7 @@ function cleanupDuelSubscription() {
   duelResultRecordedForMatch = false;
   roundTransitionKey = null;
   rematchInProgress = false;
+  shownSuddenDeathCycle = null;
 }
 
 function resetDuelSession(clearStorage = true) {
@@ -1809,6 +1859,15 @@ function pickRandomQuestionIds(count) {
   return pool.slice(0, Math.min(count, pool.length)).map(q => q.id);
 }
 
+function pickDisjointQuestionIdPairs(count) {
+  const pool = [...allQuestions].sort(() => Math.random() - 0.5);
+  const half = Math.floor(pool.length / 2);
+  const take = Math.min(count, half);
+  const hostIds = pool.slice(0, take).map(q => q.id);
+  const guestIds = pool.slice(take, take * 2).map(q => q.id);
+  return { hostIds, guestIds };
+}
+
 function getIntroStatusForMode(mode) {
   if (mode === "clasico") return "intro";
   if (mode === "tanda") return "tanda_intro";
@@ -1854,12 +1913,15 @@ function buildInitialRoomPayload(mode, hostName, flashCount) {
   }
 
   if (mode === "tanda") {
+    const pairs = pickDisjointQuestionIdPairs(Math.max(15, Math.floor(allQuestions.length / 2)));
     return {
       ...base,
-      questionIds: pickRandomQuestionIds(Math.max(15, allQuestions.length)),
+      hostQuestionIds: pairs.hostIds,
+      guestQuestionIds: pairs.guestIds,
       shotIndex: 0,
       maxShots: 5,
       suddenDeath: false,
+      suddenDeathBannerShown: false,
       shots: {},
       shotResolved: false,
       shotWinner: null,
@@ -2025,6 +2087,7 @@ function handleDuelFinishedRoom(room) {
         pendingClasicoKey = null;
         flashIntroStartedKey = null;
         roundTransitionKey = null;
+        shownSuddenDeathCycle = null;
         clearPersistedQuestionTimer();
 
         if (duelRole === "host" && roomRef) {
@@ -2171,10 +2234,12 @@ function subscribeToRoom(code, isReconnecting = false) {
       }
 
       if (mode === "clasico") {
+        hideSuddenDeathNotice();
         handleClasicoRoomUpdate(room);
       } else if (mode === "tanda") {
         handleTandaRoomUpdate(room);
       } else {
+        hideSuddenDeathNotice();
         handleFlashRoomUpdate(room);
       }
       return;
@@ -2740,28 +2805,46 @@ function renderFlashQuestion(room, persistKey) {
   updateFlashRoundUI(room);
 }
 
-// --- Modo Tanda: 5 tiros + muerte súbita ---
-function handleTandaRoomUpdate(room) {
-  const ids = Array.isArray(room.questionIds) ? room.questionIds : [];
-  sessionQuestions = ids.map(id => allQuestions.find(q => q.id === id)).filter(Boolean);
-  if (sessionQuestions.length === 0) sessionQuestions = [...allQuestions];
+// --- Modo Tanda: 5 tiros con preguntas distintas + muerte súbita ---
+function getTandaQuestionForRole(room, role, shotIndex) {
+  const ownIds = role === "host" ? room.hostQuestionIds : room.guestQuestionIds;
+  const fallbackIds = role === "host" ? room.guestQuestionIds : room.hostQuestionIds;
+  const ids = Array.isArray(ownIds) && ownIds.length > 0
+    ? ownIds
+    : (Array.isArray(fallbackIds) ? fallbackIds : []);
 
+  const pool = ids.map(id => allQuestions.find(q => q.id === id)).filter(Boolean);
+  if (pool.length === 0) {
+    return allQuestions[shotIndex % Math.max(1, allQuestions.length)] || null;
+  }
+  return pool[shotIndex % pool.length];
+}
+
+function handleTandaRoomUpdate(room) {
   const shotIndex = Number(room.shotIndex) || 0;
   const maxShots = Number(room.maxShots) || 5;
+  const isSuddenDeath = Boolean(room.suddenDeath) || shotIndex >= maxShots;
+  const cycle = Number(room.matchCycle) || 1;
+
+  if (isSuddenDeath) {
+    showSuddenDeathNotice(`sd-${cycle}`);
+  } else {
+    hideSuddenDeathNotice();
+  }
+
   const shots = room.shots?.[shotIndex] || {};
   const hostShot = shots.host;
   const guestShot = shots.guest;
   const bothAnswered = Boolean(hostShot && guestShot);
 
-  const key = `tanda-${shotIndex}`;
+  const key = `tanda-${cycle}-${shotIndex}`;
   if (key !== lastRenderedDuelKey || (!bothAnswered && !shots[duelRole] && questionTimerInterval === null)) {
     lastRenderedDuelKey = key;
-    index = shotIndex % sessionQuestions.length;
-    renderTandaQuestion(room, shotIndex, maxShots, key);
+    renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, key);
   } else if (bothAnswered) {
     clearQuestionTimer();
     clearPersistedQuestionTimer();
-    const q = sessionQuestions[shotIndex % sessionQuestions.length];
+    const q = getTandaQuestionForRole(room, duelRole, shotIndex);
     const correctIndex = Number(q?.answer);
     const optionButtons = document.querySelectorAll("#q-options button");
     optionButtons.forEach((btn, i) => {
@@ -2769,23 +2852,49 @@ function handleTandaRoomUpdate(room) {
       if (i === correctIndex) btn.classList.add("is-correct");
     });
 
-    duelRoundInfoEl.textContent = `Tiro ${shotIndex + 1} resuelto`;
+    const hostCorrect = Boolean(hostShot.correct);
+    const guestCorrect = Boolean(guestShot.correct);
+
+    if (isSuddenDeath && hostCorrect !== guestCorrect) {
+      duelRoundInfoEl.textContent = hostCorrect
+        ? `¡${room.host?.name || "Host"} gana en muerte súbita!`
+        : `¡${room.guest?.name || "Guest"} gana en muerte súbita!`;
+    } else {
+      duelRoundInfoEl.textContent = `Tiro ${shotIndex + 1} resuelto`;
+    }
     duelRoundInfoEl.classList.remove("hidden");
 
     if (duelRole === "host" && duelAdvanceTimeout === null) {
       duelAdvanceTimeout = window.setTimeout(() => {
         duelAdvanceTimeout = null;
-        const hScore = Number(room.host?.score) || 0;
-        const gScore = Number(room.guest?.score) || 0;
         const completedShots = shotIndex + 1;
 
-        if (completedShots >= maxShots && hScore !== gScore) {
-          roomRef.update({ status: "finished" });
+        if (!isSuddenDeath) {
+          if (completedShots >= maxShots) {
+            const hScore = Number(room.host?.score) || 0;
+            const gScore = Number(room.guest?.score) || 0;
+            if (hScore !== gScore) {
+              roomRef.update({ status: "finished" });
+            } else {
+              roomRef.update({
+                shotIndex: completedShots,
+                suddenDeath: true,
+                suddenDeathBannerShown: true,
+              });
+            }
+          } else {
+            roomRef.update({ shotIndex: completedShots });
+          }
         } else {
-          roomRef.update({
-            shotIndex: completedShots,
-            suddenDeath: completedShots >= maxShots,
-          });
+          // En muerte súbita: termina solo si uno acierta y el otro falla
+          if (hostCorrect !== guestCorrect) {
+            roomRef.update({ status: "finished" });
+          } else {
+            roomRef.update({
+              shotIndex: completedShots,
+              suddenDeath: true,
+            });
+          }
         }
       }, FEEDBACK_DELAY_MS);
     }
@@ -2798,16 +2907,15 @@ function handleTandaRoomUpdate(room) {
   }
 }
 
-function renderTandaQuestion(room, shotIndex, maxShots, persistKey) {
+function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKey) {
   clearNextTimer();
   clearQuestionTimer();
 
-  const q = sessionQuestions[shotIndex % sessionQuestions.length];
+  const q = getTandaQuestionForRole(room, duelRole, shotIndex);
   if (!q) return;
 
   const normCat = normalizeText(q.category);
   const normDiff = normalizeText(q.difficulty);
-  const isSuddenDeath = shotIndex >= maxShots;
 
   document.getElementById("progress").textContent = isSuddenDeath
     ? `Muerte súbita · Tiro ${shotIndex + 1}`
@@ -2823,8 +2931,8 @@ function renderTandaQuestion(room, shotIndex, maxShots, persistKey) {
 
   document.getElementById("q-text").textContent = q.question;
   duelRoundInfoEl.textContent = isSuddenDeath
-    ? "¡Muerte súbita! El que falle y el rival acierte pierde."
-    : "Tanda de penaltis: responde para sumar.";
+    ? "¡Muerte súbita! Si aciertas y el rival falla (o viceversa), ganas."
+    : "Tanda de penaltis: preguntas distintas para cada jugador.";
   duelRoundInfoEl.classList.remove("hidden");
 
   const box = document.getElementById("q-options");
