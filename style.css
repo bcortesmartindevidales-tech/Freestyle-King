@@ -22,13 +22,33 @@ select {
   font-size: 16px;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="password"] {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
   font-size: 16px;
   border: 2px solid #111827;
   border-radius: 6px;
+}
+
+.auth-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.auth-actions-row button {
+  padding: 10px 8px;
+  font-size: 14px;
+}
+
+.auth-subbox {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #d1d5db;
 }
 
 /* Cabecera de la pantalla principal */

@@ -7,19 +7,54 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Pantalla inicial (solo primera vez o tras borrar cuenta) -->
+  <!-- Pantalla inicial: Iniciar sesión / Registrarse / Invitado -->
   <section id="screen-onboarding" class="screen hidden">
     <h1>Freestyle King</h1>
     <div class="card">
-      <h2>Introduce tu nombre de usuario</h2>
+      <h2 id="auth-title">Inicia sesión</h2>
+
       <input
-        id="input-initial-username"
+        id="input-auth-username"
         type="text"
-        placeholder="Tu nombre..."
+        placeholder="Usuario (mín. 4 caracteres)"
         maxlength="24"
-        autocomplete="off"
+        autocomplete="username"
       />
-      <button id="btn-confirm-initial-username" type="button" disabled>Confirmar</button>
+      <input
+        id="input-auth-password"
+        type="password"
+        placeholder="Contraseña (mín. 4 caracteres)"
+        maxlength="64"
+        autocomplete="current-password"
+      />
+      <p id="auth-error-text" class="error-text hidden"></p>
+
+      <div class="auth-actions-row">
+        <button id="btn-auth-register-mode" type="button">Registrarse</button>
+        <button id="btn-auth-guest-mode" type="button">Iniciar sesión como invitado</button>
+        <button id="btn-auth-submit" type="button" disabled>Iniciar sesión</button>
+      </div>
+
+      <!-- Flujo de registro (usuario + contraseña + ID inmutable) -->
+      <div id="register-box" class="auth-subbox hidden">
+        <p class="muted">Crea tu cuenta (mín. 4 caracteres en usuario y contraseña). Se te asignará un ID fijo que nunca cambia.</p>
+        <button id="btn-register-confirm" type="button" disabled>Crear cuenta</button>
+        <button id="btn-auth-back-to-login" type="button">Volver a iniciar sesión</button>
+      </div>
+
+      <!-- Flujo invitado (solo nombre de usuario local) -->
+      <div id="guest-box" class="auth-subbox hidden">
+        <p class="muted">Modo invitado: solo se guarda tu nombre y estadísticas en este dispositivo.</p>
+        <input
+          id="input-initial-username"
+          type="text"
+          placeholder="Tu nombre de invitado..."
+          maxlength="24"
+          autocomplete="off"
+        />
+        <button id="btn-confirm-initial-username" type="button" disabled>Entrar como invitado</button>
+        <button id="btn-guest-back-to-login" type="button">Volver a iniciar sesión</button>
+      </div>
     </div>
   </section>
 
@@ -115,6 +150,7 @@
   <section id="screen-settings" class="screen hidden">
     <h2>Configuración</h2>
     <button id="btn-open-change-name" type="button">Cambiar nombre de usuario</button>
+    <button id="btn-logout" type="button">Cerrar sesión</button>
     <button id="btn-open-delete-account" type="button" class="btn-danger">Borrar cuenta</button>
     <button id="btn-settings-back" type="button">Atrás</button>
   </section>

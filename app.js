@@ -58,10 +58,12 @@ const FLASH_INTRO_TOTAL_MS = 4000;
 const FLASH_TIME_LABEL_MS = 500;
 const REMATCH_ACCEPTED_MS = 1200;
 const FEEDBACK_DELAY_MS = 1200;
+
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
 const DUEL_SESSION_KEY = "freestyle_king_duel_session_v1";
 const QUESTION_TIMER_KEY = "freestyle_king_qtimer_v1";
+const AUTH_SESSION_KEY = "freestyle_king_auth_session_v1";
 
 const DIFFICULTY_TIME_LIMITS = {
   facil: 20,
@@ -109,14 +111,27 @@ const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
 const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
 
-// Elementos de usuario, configuración, Duelo y juego
+// Elementos de auth, usuario, configuración, Duelo y juego
+const authTitleEl = document.getElementById("auth-title");
+const inputAuthUsername = document.getElementById("input-auth-username");
+const inputAuthPassword = document.getElementById("input-auth-password");
+const authErrorTextEl = document.getElementById("auth-error-text");
+const btnAuthRegisterMode = document.getElementById("btn-auth-register-mode");
+const btnAuthGuestMode = document.getElementById("btn-auth-guest-mode");
+const btnAuthSubmit = document.getElementById("btn-auth-submit");
+const registerBoxEl = document.getElementById("register-box");
+const btnRegisterConfirm = document.getElementById("btn-register-confirm");
+const btnAuthBackToLogin = document.getElementById("btn-auth-back-to-login");
+const guestBoxEl = document.getElementById("guest-box");
+const inputInitialUsername = document.getElementById("input-initial-username");
+const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-username");
+const btnGuestBackToLogin = document.getElementById("btn-guest-back-to-login");
+
 const homeUsernameEl = document.getElementById("home-username");
 const homeNoticeEl = document.getElementById("home-notice");
 const statsContentEl = document.getElementById("stats-content");
 const qTimerEl = document.getElementById("q-timer");
 const btnQuitEl = document.getElementById("btn-quit");
-const inputInitialUsername = document.getElementById("input-initial-username");
-const btnConfirmInitialUsername = document.getElementById("btn-confirm-initial-username");
 
 const duelModeInputs = document.querySelectorAll('input[name="duel-mode"]');
 const duelModeOptions = document.querySelectorAll(".duel-mode-option");
@@ -164,6 +179,113 @@ const btnConfirmChangeName = document.getElementById("btn-confirm-change-name");
 const modalDeleteAccount = document.getElementById("modal-delete-account");
 const btnCancelDeleteAccount = document.getElementById("btn-cancel-delete-account");
 const btnConfirmDeleteAccount = document.getElementById("btn-confirm-delete-account");
+
+let authMode = "login"; // "login" | "register" | "guest"
+
+// --- Sesión y hash simple para usuario+contraseña ---
+function normalizeUsernameKey(username) {
+  return String(username || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[.#$/[\]]/g, "_");
+}
+
+function generateImmutableUserId() {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let id = "FK-";
+  for (let i = 0; i < 8; i++) {
+    id += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return id;
+}
+
+async function hashPassword(password) {
+  const text = String(password || "");
+  if (window.crypto && window.crypto.subtle) {
+    const enc = new TextEncoder().encode(text);
+    const buf = await window.crypto.subtle.digest("SHA-256", enc);
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  // Fallback si no hay SubtleCrypto
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function saveAuthSession(session) {
+  try {
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+  } catch {}
+}
+
+function loadAuthSession() {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.username) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function clearAuthSession() {
+  try {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+  } catch {}
+}
+
+function setAuthError(msg) {
+  if (!authErrorTextEl) return;
+  if (!msg) {
+    authErrorTextEl.textContent = "";
+    authErrorTextEl.classList.add("hidden");
+  } else {
+    authErrorTextEl.textContent = msg;
+    authErrorTextEl.classList.remove("hidden");
+  }
+}
+
+function syncAuthUI(mode = authMode) {
+  authMode = mode;
+  setAuthError("");
+
+  const u = inputAuthUsername ? inputAuthUsername.value.trim() : "";
+  const p = inputAuthPassword ? inputAuthPassword.value : "";
+  const validCreds = u.length >= 4 && p.length >= 4;
+
+  if (mode === "login") {
+    authTitleEl.textContent = "Inicia sesión";
+    inputAuthUsername.classList.remove("hidden");
+    inputAuthPassword.classList.remove("hidden");
+    registerBoxEl.classList.add("hidden");
+    guestBoxEl.classList.add("hidden");
+    btnAuthSubmit.classList.remove("hidden");
+    btnAuthSubmit.textContent = "Iniciar sesión";
+    btnAuthSubmit.disabled = !validCreds;
+  } else if (mode === "register") {
+    authTitleEl.textContent = "Registrarse";
+    inputAuthUsername.classList.remove("hidden");
+    inputAuthPassword.classList.remove("hidden");
+    registerBoxEl.classList.remove("hidden");
+    guestBoxEl.classList.add("hidden");
+    btnAuthSubmit.classList.add("hidden");
+    btnRegisterConfirm.disabled = !validCreds;
+  } else {
+    authTitleEl.textContent = "Iniciar sesión como invitado";
+    inputAuthUsername.classList.add("hidden");
+    inputAuthPassword.classList.add("hidden");
+    registerBoxEl.classList.add("hidden");
+    guestBoxEl.classList.remove("hidden");
+    btnAuthSubmit.classList.add("hidden");
+    const gName = inputInitialUsername ? inputInitialUsername.value.trim() : "";
+    btnConfirmInitialUsername.disabled = gName.length === 0;
+  }
+}
 
 // --- Persistencia de sesión de duelo para recargas ---
 function saveDuelSession(code, role) {
@@ -265,53 +387,64 @@ function createEmptyStats() {
   };
 }
 
-function loadStats() {
+function normalizeStats(parsed) {
   const base = createEmptyStats();
+  if (!parsed || typeof parsed !== "object") return base;
+
+  base.total = Number(parsed?.total) || 0;
+  base.correct = Number(parsed?.correct) || 0;
+
+  base.solo = {
+    total: Number(parsed?.solo?.total) || 0,
+    correct: Number(parsed?.solo?.correct) || 0,
+  };
+
+  base.duel.played = Number(parsed?.duel?.played) || 0;
+  base.duel.wins = Number(parsed?.duel?.wins) || 0;
+
+  Object.keys(DUEL_MODE_LABELS).forEach(k => {
+    base.duel.byMode[k] = {
+      played: Number(parsed?.duel?.byMode?.[k]?.played) || 0,
+      wins: Number(parsed?.duel?.byMode?.[k]?.wins) || 0,
+    };
+  });
+
+  Object.keys(DIFFICULTY_LABELS).forEach(k => {
+    base.byDifficulty[k] = {
+      total: Number(parsed?.byDifficulty?.[k]?.total) || 0,
+      correct: Number(parsed?.byDifficulty?.[k]?.correct) || 0,
+    };
+  });
+
+  Object.keys(CATEGORY_LABELS).forEach(k => {
+    base.byCategory[k] = {
+      total: Number(parsed?.byCategory?.[k]?.total) || 0,
+      correct: Number(parsed?.byCategory?.[k]?.correct) || 0,
+    };
+  });
+
+  return base;
+}
+
+function loadStats() {
   try {
     const raw = localStorage.getItem(STATS_STORAGE_KEY);
-    if (!raw) return base;
-    const parsed = JSON.parse(raw);
-
-    base.total = Number(parsed?.total) || 0;
-    base.correct = Number(parsed?.correct) || 0;
-
-    base.solo = {
-      total: Number(parsed?.solo?.total) || 0,
-      correct: Number(parsed?.solo?.correct) || 0,
-    };
-
-    base.duel.played = Number(parsed?.duel?.played) || 0;
-    base.duel.wins = Number(parsed?.duel?.wins) || 0;
-
-    Object.keys(DUEL_MODE_LABELS).forEach(k => {
-      base.duel.byMode[k] = {
-        played: Number(parsed?.duel?.byMode?.[k]?.played) || 0,
-        wins: Number(parsed?.duel?.byMode?.[k]?.wins) || 0,
-      };
-    });
-
-    Object.keys(DIFFICULTY_LABELS).forEach(k => {
-      base.byDifficulty[k] = {
-        total: Number(parsed?.byDifficulty?.[k]?.total) || 0,
-        correct: Number(parsed?.byDifficulty?.[k]?.correct) || 0,
-      };
-    });
-
-    Object.keys(CATEGORY_LABELS).forEach(k => {
-      base.byCategory[k] = {
-        total: Number(parsed?.byCategory?.[k]?.total) || 0,
-        correct: Number(parsed?.byCategory?.[k]?.correct) || 0,
-      };
-    });
-
-    return base;
+    if (!raw) return createEmptyStats();
+    return normalizeStats(JSON.parse(raw));
   } catch {
-    return base;
+    return createEmptyStats();
   }
+}
+
+function syncStatsToCloudIfRegistered(stats) {
+  const session = loadAuthSession();
+  if (!db || !session || session.guest || !session.uid) return;
+  db.ref(`users/${session.uid}/stats`).set(stats).catch(() => {});
 }
 
 function saveStats(stats) {
   localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(stats));
+  syncStatsToCloudIfRegistered(stats);
 }
 
 function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
@@ -458,6 +591,8 @@ function renderStats() {
 }
 
 function getSavedUsername() {
+  const session = loadAuthSession();
+  if (session?.username) return session.username.trim();
   try {
     return (localStorage.getItem(USERNAME_STORAGE_KEY) || "").trim();
   } catch {
@@ -466,18 +601,41 @@ function getSavedUsername() {
 }
 
 function saveUsername(name) {
-  localStorage.setItem(USERNAME_STORAGE_KEY, name.trim());
+  const trimmed = name.trim();
+  localStorage.setItem(USERNAME_STORAGE_KEY, trimmed);
+  const session = loadAuthSession();
+  if (session) {
+    session.username = trimmed;
+    saveAuthSession(session);
+    if (!session.guest && session.uid && db) {
+      db.ref(`users/${session.uid}/username`).set(trimmed).catch(() => {});
+    }
+  }
   updateUsernameUI();
 }
 
 function deleteAccountData() {
+  const session = loadAuthSession();
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   localStorage.removeItem(STATS_STORAGE_KEY);
+  clearAuthSession();
+
+  if (db && session && !session.guest && session.uid) {
+    const key = normalizeUsernameKey(session.username);
+    db.ref(`users/${session.uid}`).remove().catch(() => {});
+    if (key) db.ref(`accounts/${key}`).remove().catch(() => {});
+  }
   updateUsernameUI();
 }
 
 function updateUsernameUI() {
-  homeUsernameEl.textContent = getSavedUsername();
+  const session = loadAuthSession();
+  const name = getSavedUsername();
+  if (!name) {
+    homeUsernameEl.textContent = "";
+    return;
+  }
+  homeUsernameEl.textContent = session?.guest ? `${name} (Invitado)` : name;
 }
 
 function closeModals() {
@@ -633,6 +791,10 @@ function showScreen(name) {
   });
   if (screens[name]) screens[name].classList.remove("hidden");
 
+  if (name === "onboarding") {
+    syncAuthUI("login");
+  }
+
   if (name === "setup") {
     selectedCount = null;
     countButtons.forEach(b => b.classList.remove("active"));
@@ -678,15 +840,16 @@ function bootApp() {
   validateSetup();
   updateUsernameUI();
 
-  if (!getSavedUsername()) {
+  const session = loadAuthSession();
+  if (!session || !session.username) {
     showScreen("onboarding");
     return;
   }
 
-  const savedSession = loadDuelSession();
-  if (savedSession && db) {
-    duelRole = savedSession.role;
-    subscribeToRoom(savedSession.code, true);
+  const savedDuel = loadDuelSession();
+  if (savedDuel && db) {
+    duelRole = savedDuel.role;
+    subscribeToRoom(savedDuel.code, true);
   } else {
     showScreen("home");
   }
@@ -698,7 +861,33 @@ fetch("preguntas.json")
   .catch(() => { allQuestions = []; })
   .finally(() => { bootApp(); });
 
-// Onboarding (primera vez)
+// --- Auth: Iniciar sesión / Registrarse / Invitado ---
+inputAuthUsername.addEventListener("input", () => {
+  const u = inputAuthUsername.value.trim();
+  const p = inputAuthPassword.value;
+  const ok = u.length >= 4 && p.length >= 4;
+  btnAuthSubmit.disabled = !ok;
+  btnRegisterConfirm.disabled = !ok;
+  setAuthError("");
+});
+
+inputAuthPassword.addEventListener("input", () => {
+  const u = inputAuthUsername.value.trim();
+  const p = inputAuthPassword.value;
+  const ok = u.length >= 4 && p.length >= 4;
+  btnAuthSubmit.disabled = !ok;
+  btnRegisterConfirm.disabled = !ok;
+  setAuthError("");
+});
+
+btnAuthRegisterMode.onclick = () => syncAuthUI("register");
+btnAuthBackToLogin.onclick = () => syncAuthUI("login");
+btnAuthGuestMode.onclick = () => {
+  inputInitialUsername.value = localStorage.getItem(USERNAME_STORAGE_KEY) || "";
+  syncAuthUI("guest");
+};
+btnGuestBackToLogin.onclick = () => syncAuthUI("login");
+
 inputInitialUsername.addEventListener("input", () => {
   btnConfirmInitialUsername.disabled = inputInitialUsername.value.trim().length === 0;
 });
@@ -706,10 +895,121 @@ inputInitialUsername.addEventListener("input", () => {
 btnConfirmInitialUsername.onclick = () => {
   const name = inputInitialUsername.value.trim();
   if (!name) return;
-  saveUsername(name);
+  saveAuthSession({ uid: null, username: name, guest: true });
+  localStorage.setItem(USERNAME_STORAGE_KEY, name);
   inputInitialUsername.value = "";
-  btnConfirmInitialUsername.disabled = true;
+  updateUsernameUI();
   showScreen("home");
+};
+
+btnAuthSubmit.onclick = async () => {
+  if (!db) {
+    setAuthError("Firebase no está inicializado.");
+    return;
+  }
+  const username = inputAuthUsername.value.trim();
+  const password = inputAuthPassword.value;
+  if (username.length < 4 || password.length < 4) {
+    setAuthError("Usuario y contraseña deben tener al menos 4 caracteres.");
+    return;
+  }
+
+  btnAuthSubmit.disabled = true;
+  setAuthError("");
+
+  try {
+    const key = normalizeUsernameKey(username);
+    const snap = await db.ref(`accounts/${key}`).once("value");
+    const account = snap.val();
+    if (!account || !account.uid) {
+      setAuthError("No existe ninguna cuenta con ese usuario.");
+      btnAuthSubmit.disabled = false;
+      return;
+    }
+
+    const hash = await hashPassword(password);
+    if (account.passwordHash !== hash) {
+      setAuthError("Contraseña incorrecta.");
+      btnAuthSubmit.disabled = false;
+      return;
+    }
+
+    const userSnap = await db.ref(`users/${account.uid}`).once("value");
+    const userData = userSnap.val() || {};
+    const displayUsername = userData.username || username;
+
+    saveAuthSession({ uid: account.uid, username: displayUsername, guest: false });
+    localStorage.setItem(USERNAME_STORAGE_KEY, displayUsername);
+
+    const localStats = loadStats();
+    const cloudStats = userData.stats ? normalizeStats(userData.stats) : null;
+    if (cloudStats && cloudStats.total > 0) {
+      localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(cloudStats));
+    } else if (localStats.total > 0) {
+      await db.ref(`users/${account.uid}/stats`).set(localStats);
+    }
+
+    inputAuthPassword.value = "";
+    updateUsernameUI();
+    showScreen("home");
+  } catch {
+    setAuthError("Error al iniciar sesión. Revisa tu conexión.");
+    btnAuthSubmit.disabled = false;
+  }
+};
+
+btnRegisterConfirm.onclick = async () => {
+  if (!db) {
+    setAuthError("Firebase no está inicializado.");
+    return;
+  }
+  const username = inputAuthUsername.value.trim();
+  const password = inputAuthPassword.value;
+  if (username.length < 4 || password.length < 4) {
+    setAuthError("Usuario y contraseña deben tener al menos 4 caracteres.");
+    return;
+  }
+
+  btnRegisterConfirm.disabled = true;
+  setAuthError("");
+
+  try {
+    const key = normalizeUsernameKey(username);
+    const accRef = db.ref(`accounts/${key}`);
+    const existing = await accRef.once("value");
+    if (existing.exists()) {
+      setAuthError("Ese nombre de usuario ya está en uso.");
+      btnRegisterConfirm.disabled = false;
+      return;
+    }
+
+    const uid = generateImmutableUserId();
+    const passwordHash = await hashPassword(password);
+    const localStats = loadStats();
+
+    await accRef.set({
+      uid,
+      username,
+      passwordHash,
+      createdAt: Date.now(),
+    });
+
+    await db.ref(`users/${uid}`).set({
+      uid,
+      username,
+      createdAt: Date.now(),
+      stats: localStats,
+    });
+
+    saveAuthSession({ uid, username, guest: false });
+    localStorage.setItem(USERNAME_STORAGE_KEY, username);
+    inputAuthPassword.value = "";
+    updateUsernameUI();
+    showScreen("home");
+  } catch {
+    setAuthError("No se pudo crear la cuenta. Revisa tu conexión.");
+    btnRegisterConfirm.disabled = false;
+  }
 };
 
 // Navegación principal
@@ -795,6 +1095,16 @@ btnConfirmChangeName.onclick = () => {
   modalChangeName.classList.add("hidden");
 };
 
+// Configuración: Cerrar sesión
+document.getElementById("btn-logout").onclick = () => {
+  resetDuelSession(true);
+  clearAuthSession();
+  inputAuthUsername.value = "";
+  inputAuthPassword.value = "";
+  updateUsernameUI();
+  showScreen("onboarding");
+};
+
 // Configuración: Borrar cuenta
 document.getElementById("btn-open-delete-account").onclick = () => {
   modalDeleteAccount.classList.remove("hidden");
@@ -807,8 +1117,9 @@ btnCancelDeleteAccount.onclick = () => {
 btnConfirmDeleteAccount.onclick = () => {
   deleteAccountData();
   resetDuelSession(true);
+  inputAuthUsername.value = "";
+  inputAuthPassword.value = "";
   inputInitialUsername.value = "";
-  btnConfirmInitialUsername.disabled = true;
   showScreen("onboarding");
 };
 
@@ -862,13 +1173,16 @@ function getIntroStatusForMode(mode) {
 }
 
 function buildInitialRoomPayload(mode, hostName, flashCount) {
+  const session = loadAuthSession();
+  const hostUid = session?.uid || null;
+
   const base = {
     mode,
     status: "waiting",
     createdAt: Date.now(),
     matchCycle: 1,
     questionsCount: flashCount,
-    host: { name: hostName, score: 0 },
+    host: { name: hostName, uid: hostUid, score: 0 },
     guest: null,
     presence: {
       host: { online: true, disconnectedAt: null, left: false },
@@ -1067,11 +1381,14 @@ function handleDuelFinishedRoom(room) {
 
         if (duelRole === "host" && roomRef) {
           const hostName = room.host?.name || "Host";
+          const hostUid = room.host?.uid || null;
           const guestName = room.guest?.name || "Invitado";
+          const guestUid = room.guest?.uid || null;
           const qCount = Number(room.questionsCount) || flashQuestionCount || 5;
           const freshRoom = buildInitialRoomPayload(mode, hostName, qCount);
           freshRoom.matchCycle = cycle + 1;
-          freshRoom.guest = { name: guestName, score: 0 };
+          freshRoom.host = { name: hostName, uid: hostUid, score: 0 };
+          freshRoom.guest = { name: guestName, uid: guestUid, score: 0 };
           freshRoom.status = getIntroStatusForMode(mode);
           freshRoom.presence = {
             host: { online: true, disconnectedAt: null, left: false },
@@ -1252,6 +1569,8 @@ btnJoinRoom.onclick = () => {
   }
   const code = inputJoinCode.value.trim().toUpperCase();
   const username = getSavedUsername() || "Jugador 2";
+  const session = loadAuthSession();
+  const guestUid = session?.uid || null;
   const targetRef = db.ref(`rooms/${code}`);
 
   targetRef.once("value").then(snapshot => {
@@ -1275,7 +1594,7 @@ btnJoinRoom.onclick = () => {
     const nextStatus = getIntroStatusForMode(room.mode);
 
     targetRef.update({
-      guest: { name: username, score: 0 },
+      guest: { name: username, uid: guestUid, score: 0 },
       "presence/guest": { online: true, disconnectedAt: null, left: false },
       status: nextStatus,
     }).then(() => {
@@ -1325,8 +1644,8 @@ function renderFlashIntro(room) {
   flashIntroStartedKey = introKey;
 
   clearIntroTimer();
-  const countdownDuration = Math.max(1000, FLASH_INTRO_TOTAL_MS - FLASH_TIME_LABEL_MS); // 3500ms
-  const stepMs = countdownDuration / 3; // ~1166.67ms
+  const countdownDuration = Math.max(1000, FLASH_INTRO_TOTAL_MS - FLASH_TIME_LABEL_MS);
+  const stepMs = countdownDuration / 3;
 
   if (flashIntroCountdownEl) flashIntroCountdownEl.textContent = "3";
 
@@ -1467,12 +1786,8 @@ function handleClasicoRoomUpdate(room) {
 
   const key = `clasico-${roundIndex}-${myProg.qIndex}`;
 
-  if (pendingClasicoKey === key) {
-    return;
-  }
-  if (pendingClasicoKey && pendingClasicoKey !== key) {
-    pendingClasicoKey = null;
-  }
+  if (pendingClasicoKey === key) return;
+  if (pendingClasicoKey && pendingClasicoKey !== key) pendingClasicoKey = null;
 
   if (key !== lastRenderedDuelKey || questionTimerInterval === null) {
     lastRenderedDuelKey = key;
