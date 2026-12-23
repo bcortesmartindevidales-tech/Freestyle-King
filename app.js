@@ -63,12 +63,30 @@ let friendRequestsRef = null;
 let friendRequestsListener = null;
 let duelChallengesRef = null;
 let duelChallengesListener = null;
+let currenciesRef = null;
+let currenciesListener = null;
 let friendsCache = {};
 let friendRequestsCache = {};
 let duelChallengesCache = {};
 let openFriendMenuUid = null;
 let openFriendFlashMenuUid = null;
 const handledAcceptedChallenges = new Set();
+
+// Divisas y cofres (Tienda)
+const CURRENCIES_STORAGE_KEY = "freestyle_king_currencies_v1";
+const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
+
+const CHEST_CATALOG = [
+  { id: "basico", name: "Cofre básico", goldPrice: 25000, capsPrice: null },
+  { id: "dorado", name: "Cofre dorado", goldPrice: 75000, capsPrice: 40 },
+  { id: "esmeralda", name: "Cofre de esmeralda", goldPrice: 240000, capsPrice: 110 },
+  { id: "platino", name: "Cofre de platino", goldPrice: 475000, capsPrice: 200 },
+  { id: "diamante", name: "Cofre de diamante", goldPrice: 1000000, capsPrice: 375 },
+];
+
+let currenciesCache = { coins: 25000, caps: 40 };
+let chestsCache = {};
+let pendingBuyChest = null;
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
@@ -113,6 +131,7 @@ const DUEL_MODE_LABELS = {
 const screens = {
   onboarding: document.getElementById("screen-onboarding"),
   home: document.getElementById("screen-home"),
+  shop: document.getElementById("screen-shop"),
   profile: document.getElementById("screen-profile"),
   friends: document.getElementById("screen-friends"),
   duelLobby: document.getElementById("screen-1v1"),
@@ -131,6 +150,20 @@ const countButtons = document.querySelectorAll(".count-btn");
 const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
 const catInputs = document.querySelectorAll('#fieldset-categories input[type="checkbox"]');
+
+// Barra de divisas y Tienda
+const currencyBarEl = document.getElementById("currency-bar");
+const currencyGoldValueEl = document.getElementById("currency-gold-value");
+const currencyCapsValueEl = document.getElementById("currency-caps-value");
+const shopChestsGridEl = document.getElementById("shop-chests-grid");
+const shopFeedbackEl = document.getElementById("shop-feedback");
+
+const modalBuyChestEl = document.getElementById("modal-buy-chest");
+const buyChestTitleEl = document.getElementById("buy-chest-title");
+const buyChestMessageEl = document.getElementById("buy-chest-message");
+const buyChestOptionsEl = document.getElementById("buy-chest-options");
+const buyChestErrorEl = document.getElementById("buy-chest-error");
+const btnCancelBuyChestEl = document.getElementById("btn-cancel-buy-chest");
 
 // Elementos de auth, perfil, amigos, configuración, Duelo y juego
 const authTitleEl = document.getElementById("auth-title");
@@ -331,6 +364,219 @@ function getStatsStorageKeyForSession(session = loadAuthSession()) {
     return `${STATS_STORAGE_KEY}_${session.uid}`;
   }
   return `${STATS_STORAGE_KEY}_guest`;
+}
+
+// --- Divisas y cofres (helpers) ---
+function getCurrenciesStorageKeyForSession(session = loadAuthSession()) {
+  if (session && !session.guest && session.uid) {
+    return `${CURRENCIES_STORAGE_KEY}_${session.uid}`;
+  }
+  return `${CURRENCIES_STORAGE_KEY}_guest`;
+}
+
+function getChestsStorageKeyForSession(session = loadAuthSession()) {
+  if (session && !session.guest && session.uid) {
+    return `${CHESTS_STORAGE_KEY}_${session.uid}`;
+  }
+  return `${CHESTS_STORAGE_KEY}_guest`;
+}
+
+function renderCurrencyBar() {
+  if (currencyGoldValueEl) currencyGoldValueEl.textContent = String(Number(currenciesCache.coins) || 0);
+  if (currencyCapsValueEl) currencyCapsValueEl.textContent = String(Number(currenciesCache.caps) || 0);
+}
+
+function syncCurrencyBarVisibility(screenName) {
+  if (!currencyBarEl) return;
+  const show = screenName === "home" || screenName === "shop";
+  currencyBarEl.classList.toggle("hidden", !show);
+}
+
+function loadLocalCurrencies(session = loadAuthSession()) {
+  try {
+    const raw = localStorage.getItem(getCurrenciesStorageKeyForSession(session));
+    if (!raw) return { coins: 25000, caps: 40 };
+    const parsed = JSON.parse(raw);
+    return {
+      coins: Math.max(0, Number(parsed?.coins) || 0),
+      caps: Math.max(0, Number(parsed?.caps) || 0),
+    };
+  } catch {
+    return { coins: 25000, caps: 40 };
+  }
+}
+
+function loadLocalChests(session = loadAuthSession()) {
+  try {
+    const raw = localStorage.getItem(getChestsStorageKeyForSession(session));
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCurrencies(nextCurrencies) {
+  const session = loadAuthSession();
+  currenciesCache = {
+    coins: Math.max(0, Number(nextCurrencies?.coins) || 0),
+    caps: Math.max(0, Number(nextCurrencies?.caps) || 0),
+  };
+  try {
+    localStorage.setItem(getCurrenciesStorageKeyForSession(session), JSON.stringify(currenciesCache));
+  } catch {}
+  renderCurrencyBar();
+  if (db && session && !session.guest && session.uid) {
+    db.ref(`users/${session.uid}/currencies`).set(currenciesCache).catch(() => {});
+  }
+}
+
+function grantCurrencyReward(goldDelta = 0, capsDelta = 0) {
+  saveCurrencies({
+    coins: (Number(currenciesCache.coins) || 0) + (Number(goldDelta) || 0),
+    caps: (Number(currenciesCache.caps) || 0) + (Number(capsDelta) || 0),
+  });
+}
+
+function addChestToInventory(chestId) {
+  const session = loadAuthSession();
+  chestsCache[chestId] = (Number(chestsCache[chestId]) || 0) + 1;
+  try {
+    localStorage.setItem(getChestsStorageKeyForSession(session), JSON.stringify(chestsCache));
+  } catch {}
+  if (db && session && !session.guest && session.uid) {
+    db.ref(`users/${session.uid}/chests/${chestId}`).set(chestsCache[chestId]).catch(() => {});
+  }
+}
+
+function createPriceButtonContent(amount, currencyType) {
+  const fragment = document.createDocumentFragment();
+  const img = document.createElement("img");
+  img.src = currencyType === "caps" ? "gorras.png" : "oro.png";
+  img.alt = "";
+  img.className = "price-icon";
+
+  const span = document.createElement("span");
+  span.textContent = String(amount);
+
+  fragment.appendChild(span);
+  fragment.appendChild(img);
+  return fragment;
+}
+
+function renderShop() {
+  if (!shopChestsGridEl) return;
+  shopChestsGridEl.innerHTML = "";
+
+  CHEST_CATALOG.forEach((chest, idx) => {
+    const card = document.createElement("div");
+    card.className = "chest-card";
+    if (idx === CHEST_CATALOG.length - 1 && CHEST_CATALOG.length % 2 === 1) {
+      card.classList.add("chest-card--span-2");
+    }
+
+    const imgBox = document.createElement("div");
+    imgBox.className = "chest-image-placeholder";
+    imgBox.setAttribute("aria-hidden", "true");
+
+    const title = document.createElement("p");
+    title.className = "chest-name";
+    title.textContent = chest.name;
+
+    const buttonsWrap = document.createElement("div");
+    buttonsWrap.className = "chest-price-buttons";
+
+    const goldBtn = document.createElement("button");
+    goldBtn.type = "button";
+    goldBtn.className = "btn-buy-green";
+    goldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
+    goldBtn.onclick = () => openBuyChestModal(chest, "coins");
+    buttonsWrap.appendChild(goldBtn);
+
+    if (chest.capsPrice !== null) {
+      const capsBtn = document.createElement("button");
+      capsBtn.type = "button";
+      capsBtn.className = "btn-buy-green";
+      capsBtn.appendChild(createPriceButtonContent(chest.capsPrice, "caps"));
+      capsBtn.onclick = () => openBuyChestModal(chest, "caps");
+      buttonsWrap.appendChild(capsBtn);
+    }
+
+    card.appendChild(imgBox);
+    card.appendChild(title);
+    card.appendChild(buttonsWrap);
+    shopChestsGridEl.appendChild(card);
+  });
+}
+
+function openBuyChestModal(chest, preferredMethod = "coins") {
+  if (!modalBuyChestEl || !buyChestOptionsEl || !buyChestErrorEl) return;
+  pendingBuyChest = chest;
+  buyChestErrorEl.classList.add("hidden");
+  buyChestErrorEl.textContent = "";
+  buyChestOptionsEl.innerHTML = "";
+
+  if (chest.capsPrice === null) {
+    buyChestTitleEl.textContent = chest.name;
+    buyChestMessageEl.textContent = "¿Comprar cofre básico?";
+
+    const confirmGoldBtn = document.createElement("button");
+    confirmGoldBtn.type = "button";
+    confirmGoldBtn.className = "btn-buy-green";
+    confirmGoldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
+    confirmGoldBtn.onclick = () => executeChestPurchase(chest, "coins");
+    buyChestOptionsEl.appendChild(confirmGoldBtn);
+  } else {
+    buyChestTitleEl.textContent = chest.name;
+    buyChestMessageEl.textContent = `Va a comprar el ${chest.name} ¿Cómo desea comprarlo?`;
+
+    const order = preferredMethod === "caps" ? ["caps", "coins"] : ["coins", "caps"];
+    order.forEach(method => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-buy-green";
+      const amount = method === "caps" ? chest.capsPrice : chest.goldPrice;
+      btn.appendChild(createPriceButtonContent(amount, method));
+      btn.onclick = () => executeChestPurchase(chest, method);
+      buyChestOptionsEl.appendChild(btn);
+    });
+  }
+
+  modalBuyChestEl.classList.remove("hidden");
+}
+
+function executeChestPurchase(chest, method) {
+  const price = method === "caps" ? chest.capsPrice : chest.goldPrice;
+  const currentBalance = method === "caps" ? Number(currenciesCache.caps) || 0 : Number(currenciesCache.coins) || 0;
+
+  if (currentBalance < price) {
+    buyChestErrorEl.textContent = "No tienes suficiente saldo para este cofre.";
+    buyChestErrorEl.classList.remove("hidden");
+    return;
+  }
+
+  const nextCurrencies = {
+    coins: method === "coins" ? currentBalance - price : Number(currenciesCache.coins) || 0,
+    caps: method === "caps" ? currentBalance - price : Number(currenciesCache.caps) || 0,
+  };
+
+  saveCurrencies(nextCurrencies);
+  addChestToInventory(chest.id);
+  modalBuyChestEl.classList.add("hidden");
+  pendingBuyChest = null;
+
+  if (shopFeedbackEl) {
+    shopFeedbackEl.textContent = `Has comprado un ${chest.name}.`;
+    shopFeedbackEl.classList.remove("hidden");
+  }
+}
+
+if (btnCancelBuyChestEl) {
+  btnCancelBuyChestEl.onclick = () => {
+    modalBuyChestEl.classList.add("hidden");
+    pendingBuyChest = null;
+  };
 }
 
 function setAuthError(msg) {
@@ -716,6 +962,8 @@ function deleteAccountData() {
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   localStorage.removeItem(STATS_STORAGE_KEY);
   localStorage.removeItem(getStatsStorageKeyForSession(session));
+  localStorage.removeItem(getCurrenciesStorageKeyForSession(session));
+  localStorage.removeItem(getChestsStorageKeyForSession(session));
   clearAuthSession();
 
   if (db && session && !session.guest && session.uid) {
@@ -774,17 +1022,20 @@ function updateUsernameUI() {
   homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${pendingCount}` : label;
 }
 
-// --- Sistema social: Amigos, solicitudes de amistad y retos de duelo ---
+// --- Sistema social: Amigos, solicitudes de amistad, retos de duelo y divisas ---
 function cleanupSocialSubscriptions() {
   if (friendsRef && friendsListener) friendsRef.off("value", friendsListener);
   if (friendRequestsRef && friendRequestsListener) friendRequestsRef.off("value", friendRequestsListener);
   if (duelChallengesRef && duelChallengesListener) duelChallengesRef.off("value", duelChallengesListener);
+  if (currenciesRef && currenciesListener) currenciesRef.off("value", currenciesListener);
   friendsRef = null;
   friendsListener = null;
   friendRequestsRef = null;
   friendRequestsListener = null;
   duelChallengesRef = null;
   duelChallengesListener = null;
+  currenciesRef = null;
+  currenciesListener = null;
   socialUid = null;
   friendsCache = {};
   friendRequestsCache = {};
@@ -796,6 +1047,10 @@ function cleanupSocialSubscriptions() {
 }
 
 function setupSocialSubscriptions(session = loadAuthSession()) {
+  currenciesCache = loadLocalCurrencies(session);
+  chestsCache = loadLocalChests(session);
+  renderCurrencyBar();
+
   if (!db || !session || session.guest || !session.uid) {
     cleanupSocialSubscriptions();
     return;
@@ -804,6 +1059,24 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
 
   cleanupSocialSubscriptions();
   socialUid = session.uid;
+
+  currenciesRef = db.ref(`users/${socialUid}/currencies`);
+  currenciesListener = snap => {
+    const val = snap.val();
+    if (val && typeof val === "object") {
+      currenciesCache = {
+        coins: Math.max(0, Number(val.coins) || 0),
+        caps: Math.max(0, Number(val.caps) || 0),
+      };
+      try {
+        localStorage.setItem(getCurrenciesStorageKeyForSession(session), JSON.stringify(currenciesCache));
+      } catch {}
+      renderCurrencyBar();
+    } else {
+      db.ref(`users/${socialUid}/currencies`).set(currenciesCache).catch(() => {});
+    }
+  };
+  currenciesRef.on("value", currenciesListener);
 
   friendsRef = db.ref(`users/${socialUid}/friends`);
   friendsListener = snap => {
@@ -1238,6 +1511,8 @@ async function renderProfileScreen() {
 function closeModals() {
   modalChangeName.classList.add("hidden");
   modalDeleteAccount.classList.add("hidden");
+  if (modalBuyChestEl) modalBuyChestEl.classList.add("hidden");
+  pendingBuyChest = null;
   closeProfileDropdown();
 }
 
@@ -1392,9 +1667,16 @@ function showScreen(name) {
     if (el) el.classList.add("hidden");
   });
   if (screens[name]) screens[name].classList.remove("hidden");
+  syncCurrencyBarVisibility(name);
 
   if (name === "onboarding") {
     syncAuthUI("login");
+  }
+
+  if (name === "shop") {
+    if (shopFeedbackEl) shopFeedbackEl.classList.add("hidden");
+    renderCurrencyBar();
+    renderShop();
   }
 
   if (name === "profile") {
@@ -1458,6 +1740,7 @@ function bootApp() {
 
   const session = loadAuthSession();
   if (!session || !session.username) {
+    syncCurrencyBarVisibility("onboarding");
     showScreen("onboarding");
     return;
   }
@@ -1575,6 +1858,9 @@ btnConfirmInitialUsername.onclick = () => {
     localStorage.setItem(guestKey, JSON.stringify(createEmptyStats()));
   }
   cleanupSocialSubscriptions();
+  currenciesCache = loadLocalCurrencies(guestSession);
+  chestsCache = loadLocalChests(guestSession);
+  renderCurrencyBar();
   inputInitialUsername.value = "";
   updateUsernameUI();
   showScreen("home");
@@ -1623,6 +1909,19 @@ btnAuthSubmit.onclick = async () => {
     const cloudStats = userData.stats ? normalizeStats(userData.stats) : createEmptyStats();
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(cloudStats));
 
+    if (userData.currencies && typeof userData.currencies === "object") {
+      currenciesCache = {
+        coins: Math.max(0, Number(userData.currencies.coins) || 0),
+        caps: Math.max(0, Number(userData.currencies.caps) || 0),
+      };
+      localStorage.setItem(getCurrenciesStorageKeyForSession(userSession), JSON.stringify(currenciesCache));
+    }
+
+    if (userData.chests && typeof userData.chests === "object") {
+      chestsCache = userData.chests;
+      localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
+    }
+
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -1661,6 +1960,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
+    const freshCurrencies = { coins: 25000, caps: 40 };
 
     await accRef.set({
       uid,
@@ -1674,6 +1974,8 @@ btnRegisterConfirm.onclick = async () => {
       username,
       createdAt: Date.now(),
       stats: freshStats,
+      currencies: freshCurrencies,
+      chests: {},
       medals: [],
     });
 
@@ -1681,6 +1983,9 @@ btnRegisterConfirm.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
+    localStorage.setItem(getCurrenciesStorageKeyForSession(userSession), JSON.stringify(freshCurrencies));
+    currenciesCache = freshCurrencies;
+    chestsCache = {};
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -1706,6 +2011,8 @@ document.getElementById("btn-1v1-back").onclick = () => {
 };
 document.getElementById("btn-go-stats").onclick = () => { clearHomeNotice(); showScreen("stats"); };
 document.getElementById("btn-stats-back").onclick = () => showScreen("home");
+document.getElementById("btn-go-shop").onclick = () => { clearHomeNotice(); showScreen("shop"); };
+document.getElementById("btn-shop-back").onclick = () => showScreen("home");
 document.getElementById("btn-go-settings").onclick = () => { clearHomeNotice(); showScreen("settings"); };
 document.getElementById("btn-settings-back").onclick = () => showScreen("home");
 document.getElementById("btn-back-home").onclick = () => showScreen("home");

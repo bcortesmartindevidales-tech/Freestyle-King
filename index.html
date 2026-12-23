@@ -15,6 +15,18 @@
   <div class="stage-shell">
     <div class="stage-backdrop" aria-hidden="true"></div>
     <div class="stage-content">
+      <!-- Barra superior de divisas (solo en Inicio y Tienda) -->
+      <div id="currency-bar" class="currency-bar hidden" aria-label="Divisas del jugador">
+        <div class="currency-group currency-gold">
+          <img src="oro.png" alt="" class="currency-icon" />
+          <span id="currency-gold-value" class="currency-amount">0</span>
+        </div>
+        <div class="currency-group currency-caps">
+          <img src="gorras.png" alt="" class="currency-icon" />
+          <span id="currency-caps-value" class="currency-amount">0</span>
+        </div>
+      </div>
+
       <!-- Pantalla inicial: Iniciar sesión / Registrarse / Invitado -->
       <section id="screen-onboarding" class="screen hidden">
         <h1 class="title-box">Freestyle King</h1>
@@ -82,8 +94,17 @@
         <button id="btn-go-1v1" type="button">Duelo</button>
         <button disabled>En biblioteca (pronto)</button>
         <button id="btn-go-stats" type="button">Estadísticas</button>
+        <button id="btn-go-shop" type="button">Tienda</button>
         <button id="btn-go-settings" type="button">Configuración</button>
         <p id="home-notice" class="notice-text hidden"></p>
+      </section>
+
+      <!-- Pantalla Tienda -->
+      <section id="screen-shop" class="screen hidden">
+        <h2 class="hud-box screen-title-box">Tienda</h2>
+        <div id="shop-chests-grid" class="shop-grid"></div>
+        <p id="shop-feedback" class="hud-box shop-feedback hidden"></p>
+        <button id="btn-shop-back" class="btn-onest" type="button">Atrás</button>
       </section>
 
       <!-- Pantalla Perfil -->
@@ -319,6 +340,17 @@
           <p id="duel-rematch-status" class="hud-box muted hidden"></p>
         </div>
       </section>
+    </div>
+  </div>
+
+  <!-- Mini pantalla: Comprar cofre -->
+  <div id="modal-buy-chest" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="buy-chest-title">Comprar cofre</h3>
+      <p id="buy-chest-message" class="modal-description"></p>
+      <div id="buy-chest-options" class="buy-chest-options"></div>
+      <p id="buy-chest-error" class="error-text hidden"></p>
+      <button id="btn-cancel-buy-chest" class="btn-onest" type="button">Cancelar</button>
     </div>
   </div>
 

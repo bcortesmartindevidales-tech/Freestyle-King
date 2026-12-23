@@ -61,6 +61,40 @@ body {
   box-sizing: border-box;
 }
 
+/* Barra superior de divisas (solo en Inicio y Tienda) */
+.currency-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #ffffff;
+  border: 2px solid #111827;
+  border-radius: 12px;
+  padding: 8px 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-family: var(--font-ui);
+}
+
+.currency-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.currency-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.currency-amount {
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+}
+
 .screen {
   width: 100%;
   display: flex;
@@ -314,6 +348,92 @@ fieldset legend {
   background: #dcfce7;
   color: #166534;
   border-color: #16a34a;
+  font-weight: 700;
+}
+
+/* Tienda de cofres: 2 en 2 */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chest-card {
+  background: #ffffff;
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.chest-card--span-2 {
+  grid-column: 1 / -1;
+  width: calc(50% - 6px);
+  justify-self: center;
+}
+
+.chest-image-placeholder {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border: 2px dashed #9ca3af;
+  border-radius: 10px;
+  background: #f9fafb;
+}
+
+.chest-name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+  color: #111827;
+}
+
+.chest-price-buttons {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.btn-buy-green {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 #14532d;
+}
+
+.btn-buy-green:hover:not(:disabled) {
+  background: linear-gradient(180deg, #16a34a 0%, #166534 100%);
+}
+
+.price-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.buy-chest-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-feedback {
+  text-align: center;
   font-weight: 700;
 }
 
