@@ -933,16 +933,13 @@ function claimChestRewardAndReturnShop() {
 
   if (pendingChestReward.type === "resources") {
     grantCurrencyReward(pendingChestReward.gold, pendingChestReward.caps);
-    if (shopFeedbackEl) {
-      shopFeedbackEl.textContent = `Has recogido ${pendingChestReward.text}.`;
-      shopFeedbackEl.classList.remove("hidden");
-    }
   } else {
     addCardToInventory(pendingChestReward);
-    if (shopFeedbackEl) {
-      shopFeedbackEl.textContent = "Carta añadida al inventario.";
-      shopFeedbackEl.classList.remove("hidden");
-    }
+  }
+
+  if (shopFeedbackEl) {
+    shopFeedbackEl.textContent = "";
+    shopFeedbackEl.classList.add("hidden");
   }
 
   pendingChestReward = null;
@@ -2148,6 +2145,10 @@ function showScreen(name) {
 
   if (name === "shop") {
     openChestInfoId = null;
+    if (shopFeedbackEl) {
+      shopFeedbackEl.textContent = "";
+      shopFeedbackEl.classList.add("hidden");
+    }
     renderCurrencyBar();
     renderShop();
   }

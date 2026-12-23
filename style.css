@@ -562,7 +562,7 @@ fieldset legend {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at 50% 66%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.32) 100%);
+  background: radial-gradient(circle at 50% 58%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.32) 100%);
   transition: opacity 280ms ease;
 }
 
@@ -580,14 +580,14 @@ fieldset legend {
   box-sizing: border-box;
 }
 
-/* Cofre centrado justo sobre los anillos del foco de luz */
+/* Cofre más arriba y con mayor presencia */
 .chest-open-stage {
   position: absolute;
   left: 50%;
-  top: 66%;
+  top: 58%;
   transform: translate(-50%, -50%);
-  width: 240px;
-  height: 210px;
+  width: 300px;
+  height: 260px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -613,8 +613,8 @@ fieldset legend {
 
 .chest-glow {
   position: absolute;
-  width: 195px;
-  height: 195px;
+  width: 260px;
+  height: 260px;
   border-radius: 999px;
   background: radial-gradient(circle, var(--chest-glow) 0%, rgba(255, 255, 255, 0) 72%);
   opacity: 0;
@@ -626,8 +626,8 @@ fieldset legend {
 .chest-open-img {
   position: relative;
   z-index: 2;
-  width: 195px;
-  height: 195px;
+  width: 260px;
+  height: 250px;
   object-fit: contain;
   transform-origin: center bottom;
 }
