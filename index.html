@@ -107,6 +107,41 @@
         <button id="btn-shop-back" class="btn-onest" type="button">Atrás</button>
       </section>
 
+      <!-- Pantalla de apertura de cofre (3 toques) -->
+      <section id="screen-chest-opening" class="screen hidden">
+        <div
+          id="chest-opening-scene"
+          class="chest-opening-scene"
+          data-chest="basico"
+          data-tap="0"
+          role="button"
+          tabindex="0"
+          aria-label="Toca la pantalla para abrir el cofre"
+        >
+          <img id="chest-opening-bg" src="fondo_cofre_basico.jpeg" alt="" class="chest-scene-bg-img" aria-hidden="true" />
+          <div class="chest-scene-scrim" aria-hidden="true"></div>
+
+          <div id="chest-opening-hud" class="chest-scene-inner">
+            <h2 id="chest-opening-title" class="hud-box screen-title-box">Cofre básico</h2>
+            <p id="chest-tap-hint" class="hud-box chest-tap-hint">Toca para abrir (0/3)</p>
+
+            <div id="chest-opening-stage" class="chest-open-stage">
+              <div class="chest-glow" aria-hidden="true"></div>
+              <div class="chest-flash" aria-hidden="true"></div>
+              <div id="chest-opening-particles" class="chest-particles" aria-hidden="true"></div>
+              <img id="chest-opening-img" src="cofrbasico.png" alt="" class="chest-open-img" />
+            </div>
+
+            <div id="chest-reward-pill" class="chest-reward-pill hidden" role="button" tabindex="0">
+              <span id="chest-reward-text"></span>
+              <span class="chest-reward-tap-note">Toca para recoger</span>
+            </div>
+          </div>
+
+          <div id="chest-card-claim-hit" class="chest-card-claim-hit hidden" aria-label="Toca para recoger la carta"></div>
+        </div>
+      </section>
+
       <!-- Pantalla Perfil -->
       <section id="screen-profile" class="screen hidden">
         <h2 class="hud-box screen-title-box">Perfil</h2>

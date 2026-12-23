@@ -72,22 +72,26 @@ let openFriendMenuUid = null;
 let openFriendFlashMenuUid = null;
 const handledAcceptedChallenges = new Set();
 
-// Divisas y cofres (Tienda)
+// Divisas, cartas y cofres (Tienda)
 const CURRENCIES_STORAGE_KEY = "freestyle_king_currencies_v1";
 const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
+const CARDS_STORAGE_KEY = "freestyle_king_cards_v1";
+const TEST_GOLD_SEED_AMOUNT = 5000000;
+const TEST_GOLD_SEED_FLAG_PREFIX = "freestyle_king_test_gold_5m_v1_";
 
 const CHEST_CATALOG = [
   {
     id: "basico",
     name: "Cofre básico",
     image: "cofrbasico.png",
+    bgImage: "fondo_cofre_basico.jpeg",
     goldPrice: 25000,
     capsPrice: null,
     infoSections: [
       {
         label: "85% Oro + Gorras",
         items: [
-          "Oro: 6.000 (35%), 9.000 (30%), 18.000 (20%), 45.000 (10%), 120.000 (5%)",
+          "Oro: 6 000 (35%), 9 000 (30%), 18 000 (20%), 45 000 (10%), 120 000 (5%)",
           "Gorras: 0 (10%), 1 (30%), 2 (35%), 3 (20%), 4 (5%)",
         ],
       },
@@ -106,6 +110,7 @@ const CHEST_CATALOG = [
     id: "dorado",
     name: "Cofre dorado",
     image: "cofrdor.jpeg",
+    bgImage: "fondo_cofre_dorado.jpeg",
     goldPrice: 75000,
     capsPrice: 40,
     infoSections: [
@@ -126,6 +131,7 @@ const CHEST_CATALOG = [
     id: "esmeralda",
     name: "Cofre de esmeralda",
     image: "cofresm.jpeg",
+    bgImage: "fondo_cofre_esmeralda.jpeg",
     goldPrice: 240000,
     capsPrice: 110,
     infoSections: [
@@ -144,6 +150,7 @@ const CHEST_CATALOG = [
     id: "platino",
     name: "Cofre de platino",
     image: "cofreplat.jpeg",
+    bgImage: "fondo_cofre_platino.jpeg",
     goldPrice: 475000,
     capsPrice: 200,
     infoSections: [
@@ -160,6 +167,7 @@ const CHEST_CATALOG = [
     id: "diamante",
     name: "Cofre de diamante",
     image: "cofrediam.jpeg",
+    bgImage: "fondo_cofre_diamante.jpeg",
     goldPrice: 1000000,
     capsPrice: 375,
     infoSections: [
@@ -175,8 +183,16 @@ const CHEST_CATALOG = [
 
 let currenciesCache = { coins: 0, caps: 0 };
 let chestsCache = {};
+let cardsCache = [];
 let pendingBuyChest = null;
 let openChestInfoId = null;
+
+// Estado pantalla apertura de cofre (3 toques)
+let activeOpeningChest = null;
+let chestTapCount = 0;
+let chestOpeningStageState = "tapping"; // "tapping" | "animating" | "claim_resources" | "claim_card"
+let pendingChestReward = null;
+let chestOpenTimers = [];
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
@@ -222,6 +238,7 @@ const screens = {
   onboarding: document.getElementById("screen-onboarding"),
   home: document.getElementById("screen-home"),
   shop: document.getElementById("screen-shop"),
+  chestOpening: document.getElementById("screen-chest-opening"),
   profile: document.getElementById("screen-profile"),
   friends: document.getElementById("screen-friends"),
   duelLobby: document.getElementById("screen-1v1"),
@@ -247,6 +264,19 @@ const currencyGoldValueEl = document.getElementById("currency-gold-value");
 const currencyCapsValueEl = document.getElementById("currency-caps-value");
 const shopChestsGridEl = document.getElementById("shop-chests-grid");
 const shopFeedbackEl = document.getElementById("shop-feedback");
+
+// Apertura de cofre
+const chestOpeningSceneEl = document.getElementById("chest-opening-scene");
+const chestOpeningBgEl = document.getElementById("chest-opening-bg");
+const chestOpeningHudEl = document.getElementById("chest-opening-hud");
+const chestOpeningTitleEl = document.getElementById("chest-opening-title");
+const chestTapHintEl = document.getElementById("chest-tap-hint");
+const chestOpeningStageEl = document.getElementById("chest-opening-stage");
+const chestOpeningParticlesEl = document.getElementById("chest-opening-particles");
+const chestOpeningImgEl = document.getElementById("chest-opening-img");
+const chestRewardPillEl = document.getElementById("chest-reward-pill");
+const chestRewardTextEl = document.getElementById("chest-reward-text");
+const chestCardClaimHitEl = document.getElementById("chest-card-claim-hit");
 
 const modalBuyChestEl = document.getElementById("modal-buy-chest");
 const buyChestTitleEl = document.getElementById("buy-chest-title");
@@ -311,6 +341,16 @@ const duelP1El = document.getElementById("duel-p1");
 const duelP2El = document.getElementById("duel-p2");
 const duelRoomTagEl = document.getElementById("duel-room-tag");
 const duelRoundInfoEl = document.getElementById("duel-round-info");
+
+// Formato numérico global: espacio cada 3 ceros si >= 1000
+function formatNum(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "0";
+  const sign = num < 0 ? "-" : "";
+  const abs = Math.trunc(Math.abs(num));
+  if (abs < 1000) return `${sign}${abs}`;
+  return `${sign}${String(abs).replace(/\B(?=(\d{3})+(?!\d))/g, " ")}`;
+}
 
 // Banner de muerte súbita (creado dinámicamente dentro de #screen-game)
 let suddenDeathBannerEl = null;
@@ -456,7 +496,7 @@ function getStatsStorageKeyForSession(session = loadAuthSession()) {
   return `${STATS_STORAGE_KEY}_guest`;
 }
 
-// --- Divisas y cofres (helpers) ---
+// --- Divisas, cartas y cofres (helpers) ---
 function getCurrenciesStorageKeyForSession(session = loadAuthSession()) {
   if (session && !session.guest && session.uid) {
     return `${CURRENCIES_STORAGE_KEY}_${session.uid}`;
@@ -471,9 +511,21 @@ function getChestsStorageKeyForSession(session = loadAuthSession()) {
   return `${CHESTS_STORAGE_KEY}_guest`;
 }
 
+function getCardsStorageKeyForSession(session = loadAuthSession()) {
+  if (session && !session.guest && session.uid) {
+    return `${CARDS_STORAGE_KEY}_${session.uid}`;
+  }
+  return `${CARDS_STORAGE_KEY}_guest`;
+}
+
+function getSeedFlagKey(session = loadAuthSession()) {
+  const suffix = session && !session.guest && session.uid ? session.uid : "guest";
+  return `${TEST_GOLD_SEED_FLAG_PREFIX}${suffix}`;
+}
+
 function renderCurrencyBar() {
-  if (currencyGoldValueEl) currencyGoldValueEl.textContent = String(Number(currenciesCache.coins) || 0);
-  if (currencyCapsValueEl) currencyCapsValueEl.textContent = String(Number(currenciesCache.caps) || 0);
+  if (currencyGoldValueEl) currencyGoldValueEl.textContent = formatNum(currenciesCache.coins);
+  if (currencyCapsValueEl) currencyCapsValueEl.textContent = formatNum(currenciesCache.caps);
 }
 
 function syncCurrencyBarVisibility(screenName) {
@@ -507,8 +559,18 @@ function loadLocalChests(session = loadAuthSession()) {
   }
 }
 
-function saveCurrencies(nextCurrencies) {
-  const session = loadAuthSession();
+function loadLocalCards(session = loadAuthSession()) {
+  try {
+    const raw = localStorage.getItem(getCardsStorageKeyForSession(session));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCurrencies(nextCurrencies, session = loadAuthSession()) {
   currenciesCache = {
     coins: Math.max(0, Number(nextCurrencies?.coins) || 0),
     caps: Math.max(0, Number(nextCurrencies?.caps) || 0),
@@ -520,6 +582,20 @@ function saveCurrencies(nextCurrencies) {
   if (db && session && !session.guest && session.uid) {
     db.ref(`users/${session.uid}/currencies`).set(currenciesCache).catch(() => {});
   }
+}
+
+function applyTestGoldSeedOnce(session = loadAuthSession()) {
+  const flagKey = getSeedFlagKey(session);
+  try {
+    if (localStorage.getItem(flagKey)) return;
+    localStorage.setItem(flagKey, "1");
+  } catch {}
+
+  const next = {
+    coins: (Number(currenciesCache.coins) || 0) + TEST_GOLD_SEED_AMOUNT,
+    caps: Number(currenciesCache.caps) || 0,
+  };
+  saveCurrencies(next, session);
 }
 
 function grantCurrencyReward(goldDelta = 0, capsDelta = 0) {
@@ -540,6 +616,17 @@ function addChestToInventory(chestId) {
   }
 }
 
+function addCardToInventory(cardEntry) {
+  const session = loadAuthSession();
+  cardsCache.push(cardEntry);
+  try {
+    localStorage.setItem(getCardsStorageKeyForSession(session), JSON.stringify(cardsCache));
+  } catch {}
+  if (db && session && !session.guest && session.uid) {
+    db.ref(`users/${session.uid}/cards`).set(cardsCache).catch(() => {});
+  }
+}
+
 function createPriceButtonContent(amount, currencyType) {
   const fragment = document.createDocumentFragment();
   const img = document.createElement("img");
@@ -548,7 +635,7 @@ function createPriceButtonContent(amount, currencyType) {
   img.className = "price-icon";
 
   const span = document.createElement("span");
-  span.textContent = String(amount);
+  span.textContent = formatNum(amount);
 
   fragment.appendChild(span);
   fragment.appendChild(img);
@@ -686,6 +773,195 @@ function openBuyChestModal(chest, preferredMethod = "coins") {
   modalBuyChestEl.classList.remove("hidden");
 }
 
+// --- Ruleta de recompensas y pantalla de apertura de cofre (3 toques) ---
+function pickWeighted(entries) {
+  const r = Math.random() * 100;
+  let acc = 0;
+  for (const [value, weight] of entries) {
+    acc += weight;
+    if (r < acc) return value;
+  }
+  return entries[entries.length - 1][0];
+}
+
+function rollChestReward(chestId) {
+  if (chestId === "basico") {
+    const kind = pickWeighted([["resources", 85], ["card", 15]]);
+    if (kind === "resources") {
+      const gold = pickWeighted([
+        [6000, 35], [9000, 30], [18000, 20], [45000, 10], [120000, 5],
+      ]);
+      const caps = pickWeighted([
+        [0, 10], [1, 30], [2, 35], [3, 20], [4, 5],
+      ]);
+      return {
+        type: "resources",
+        gold,
+        caps,
+        text: `x${formatNum(gold)} de oro y x${formatNum(caps)} gorras`,
+      };
+    }
+    const rating = pickWeighted([
+      ["<81", 80], ["82-84", 12], ["85-86", 6], ["+87", 2],
+    ]);
+    return { type: "card", chestId, rating, obtainedAt: Date.now() };
+  }
+
+  const tables = {
+    dorado: [["<81", 20], ["82-83", 32], ["84", 30], ["85-86", 10], ["87-88", 5], ["+89", 3]],
+    esmeralda: [["85-86", 50], ["87-88", 30], ["89-90", 12], ["+91", 8]],
+    platino: [["87-90", 70], ["+90", 30]],
+    diamante: [["+90", 100]],
+  };
+  const rating = pickWeighted(tables[chestId] || [["<81", 100]]);
+  return { type: "card", chestId, rating, obtainedAt: Date.now() };
+}
+
+function clearChestOpenTimers() {
+  chestOpenTimers.forEach(id => clearTimeout(id));
+  chestOpenTimers = [];
+}
+
+function spawnOpeningParticles(count = 24) {
+  if (!chestOpeningParticlesEl) return;
+  chestOpeningParticlesEl.innerHTML = "";
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const dist = 60 + Math.random() * 75;
+    const p = document.createElement("span");
+    p.className = "chest-particle";
+    p.style.setProperty("--tx", `${Math.cos(angle) * dist}px`);
+    p.style.setProperty("--ty", `${Math.sin(angle) * dist}px`);
+    chestOpeningParticlesEl.appendChild(p);
+  }
+}
+
+function startChestOpeningScreen(chest) {
+  clearChestOpenTimers();
+  activeOpeningChest = chest;
+  chestTapCount = 0;
+  chestOpeningStageState = "tapping";
+  pendingChestReward = rollChestReward(chest.id);
+
+  chestOpeningSceneEl.dataset.chest = chest.id;
+  chestOpeningSceneEl.dataset.tap = "0";
+  chestOpeningSceneEl.classList.remove("is-opened", "is-card-only");
+
+  if (chestOpeningBgEl) chestOpeningBgEl.src = chest.bgImage || "fondo_cofre_basico.jpeg";
+  chestOpeningTitleEl.textContent = chest.name;
+  chestTapHintEl.textContent = "Toca la pantalla para abrir (0/3)";
+  chestOpeningImgEl.src = chest.image;
+  chestOpeningImgEl.alt = chest.name;
+  chestOpeningImgEl.style.animation = "";
+  chestOpeningParticlesEl.innerHTML = "";
+
+  chestRewardPillEl.classList.add("hidden");
+  chestCardClaimHitEl.classList.add("hidden");
+
+  showScreen("chestOpening");
+}
+
+function claimChestRewardAndReturnShop() {
+  if (!pendingChestReward) {
+    activeOpeningChest = null;
+    showScreen("shop");
+    return;
+  }
+
+  if (pendingChestReward.type === "resources") {
+    grantCurrencyReward(pendingChestReward.gold, pendingChestReward.caps);
+    if (shopFeedbackEl) {
+      shopFeedbackEl.textContent = `Has recogido ${pendingChestReward.text}.`;
+      shopFeedbackEl.classList.remove("hidden");
+    }
+  } else {
+    addCardToInventory(pendingChestReward);
+    if (shopFeedbackEl) {
+      shopFeedbackEl.textContent = "Carta añadida al inventario.";
+      shopFeedbackEl.classList.remove("hidden");
+    }
+  }
+
+  pendingChestReward = null;
+  activeOpeningChest = null;
+  chestOpeningStageState = "tapping";
+  showScreen("shop");
+}
+
+function handleChestOpeningTap(e) {
+  if (!activeOpeningChest) return;
+
+  if (chestOpeningStageState === "claim_resources") {
+    if (e && e.stopPropagation) e.stopPropagation();
+    claimChestRewardAndReturnShop();
+    return;
+  }
+
+  if (chestOpeningStageState === "claim_card") {
+    if (e && e.stopPropagation) e.stopPropagation();
+    claimChestRewardAndReturnShop();
+    return;
+  }
+
+  if (chestOpeningStageState !== "tapping") return;
+
+  chestTapCount += 1;
+  chestOpeningSceneEl.dataset.tap = String(chestTapCount);
+
+  chestOpeningImgEl.style.animation = "none";
+  void chestOpeningImgEl.offsetWidth;
+  chestOpeningImgEl.style.animation = "";
+
+  if (chestTapCount < 3) {
+    chestTapHintEl.textContent = `Toca la pantalla para abrir (${chestTapCount}/3)`;
+    return;
+  }
+
+  chestOpeningStageState = "animating";
+  chestTapHintEl.textContent = "¡Abriendo!";
+  chestOpeningSceneEl.classList.add("is-opened");
+  spawnOpeningParticles(26);
+
+  chestOpenTimers.push(
+    window.setTimeout(() => {
+      if (!pendingChestReward) return;
+
+      if (pendingChestReward.type === "resources") {
+        chestRewardTextEl.textContent = pendingChestReward.text;
+        chestRewardPillEl.classList.remove("hidden");
+        chestOpeningStageState = "claim_resources";
+      } else {
+        // Solo el fondo, sin nada más mostrado; al tocar se añade al inventario
+        chestOpeningSceneEl.classList.add("is-card-only");
+        chestCardClaimHitEl.classList.remove("hidden");
+        chestOpeningStageState = "claim_card";
+      }
+    }, 520)
+  );
+}
+
+if (chestOpeningSceneEl) {
+  chestOpeningSceneEl.addEventListener("click", handleChestOpeningTap);
+}
+
+if (chestRewardPillEl) {
+  chestRewardPillEl.addEventListener("click", e => {
+    e.stopPropagation();
+    if (chestOpeningStageState === "claim_resources") {
+      claimChestRewardAndReturnShop();
+    }
+  });
+}
+
+if (chestCardClaimHitEl) {
+  chestCardClaimHitEl.addEventListener("click", e => {
+    e.stopPropagation();
+    if (chestOpeningStageState === "claim_card") {
+      claimChestRewardAndReturnShop();
+    }
+  });
+}
+
 function executeChestPurchase(chest, method) {
   const price = method === "caps" ? chest.capsPrice : chest.goldPrice;
   const currentBalance = method === "caps" ? Number(currenciesCache.caps) || 0 : Number(currenciesCache.coins) || 0;
@@ -706,10 +982,7 @@ function executeChestPurchase(chest, method) {
   modalBuyChestEl.classList.add("hidden");
   pendingBuyChest = null;
 
-  if (shopFeedbackEl) {
-    shopFeedbackEl.textContent = `Has comprado un ${chest.name}.`;
-    shopFeedbackEl.classList.remove("hidden");
-  }
+  startChestOpeningScreen(chest);
 }
 
 if (btnCancelBuyChestEl) {
@@ -1009,22 +1282,22 @@ function renderStats() {
 
   statsContentEl.appendChild(
     createStatsCard("Total", [
-      ["Respuestas totales:", String(stats.total)],
-      ["Respuestas correctas:", String(stats.correct)],
+      ["Respuestas totales:", formatNum(stats.total)],
+      ["Respuestas correctas:", formatNum(stats.correct)],
       ["Porcentaje de acierto:", formatPercent(stats.correct, stats.total)],
     ])
   );
 
   statsContentEl.appendChild(
     createStatsCard("Partida individual", [
-      ["Respuestas totales:", String(stats.solo.total)],
-      ["Respuestas correctas:", String(stats.solo.correct)],
+      ["Respuestas totales:", formatNum(stats.solo.total)],
+      ["Respuestas correctas:", formatNum(stats.solo.correct)],
       ["Porcentaje de acierto:", formatPercent(stats.solo.correct, stats.solo.total)],
     ])
   );
 
   const duelCard = createStatsCard("Duelo", [
-    ["Partidas de duelo jugadas:", String(stats.duel.played)],
+    ["Partidas de duelo jugadas:", formatNum(stats.duel.played)],
     ["Porcentaje de victorias finales:", formatPercent(stats.duel.wins, stats.duel.played)],
   ]);
 
@@ -1037,7 +1310,7 @@ function renderStats() {
     h4.textContent = label;
     sub.appendChild(h4);
 
-    sub.appendChild(createStatsRow("Partidas jugadas:", String(modeData.played)));
+    sub.appendChild(createStatsRow("Partidas jugadas:", formatNum(modeData.played)));
     sub.appendChild(createStatsRow("Porcentaje de victorias:", formatPercent(modeData.wins, modeData.played)));
 
     duelCard.appendChild(sub);
@@ -1051,8 +1324,8 @@ function renderStats() {
       createStatsCard(
         `Dificultad: ${label}`,
         [
-          ["Respuestas totales:", String(data.total)],
-          ["Respuestas correctas:", String(data.correct)],
+          ["Respuestas totales:", formatNum(data.total)],
+          ["Respuestas correctas:", formatNum(data.correct)],
           ["Porcentaje de acierto:", formatPercent(data.correct, data.total)],
         ],
         `diff-${key}`
@@ -1064,8 +1337,8 @@ function renderStats() {
     const data = stats.byCategory[key] || { total: 0, correct: 0 };
     statsContentEl.appendChild(
       createStatsCard(`Categoría: ${label}`, [
-        ["Respuestas totales:", String(data.total)],
-        ["Respuestas correctas:", String(data.correct)],
+        ["Respuestas totales:", formatNum(data.total)],
+        ["Respuestas correctas:", formatNum(data.correct)],
         ["Porcentaje de acierto:", formatPercent(data.correct, data.total)],
       ])
     );
@@ -1104,6 +1377,7 @@ function deleteAccountData() {
   localStorage.removeItem(getStatsStorageKeyForSession(session));
   localStorage.removeItem(getCurrenciesStorageKeyForSession(session));
   localStorage.removeItem(getChestsStorageKeyForSession(session));
+  localStorage.removeItem(getCardsStorageKeyForSession(session));
   clearAuthSession();
 
   if (db && session && !session.guest && session.uid) {
@@ -1159,7 +1433,7 @@ function updateUsernameUI() {
     Object.keys(friendRequestsCache || {}).length +
     getPendingIncomingChallenges().length;
   const label = session?.guest ? `${name} (Invitado)` : name;
-  homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${pendingCount}` : label;
+  homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${formatNum(pendingCount)}` : label;
 }
 
 // --- Sistema social: Amigos, solicitudes de amistad, retos de duelo y divisas ---
@@ -1189,6 +1463,8 @@ function cleanupSocialSubscriptions() {
 function setupSocialSubscriptions(session = loadAuthSession()) {
   currenciesCache = loadLocalCurrencies(session);
   chestsCache = loadLocalChests(session);
+  cardsCache = loadLocalCards(session);
+  applyTestGoldSeedOnce(session);
   renderCurrencyBar();
 
   if (!db || !session || session.guest || !session.uid) {
@@ -1306,7 +1582,7 @@ function renderDropdownRequests() {
   challengeEntries.forEach(([challengeId, ch]) => {
     const fromName = ch?.fromUsername || ch?.fromUid || "Un amigo";
     const modeLabel = DUEL_MODE_LABELS[ch?.mode] || ch?.mode || "Clásico";
-    const countSuffix = ch?.mode === "flash" && ch?.questionsCount ? ` · ${ch.questionsCount}` : "";
+    const countSuffix = ch?.mode === "flash" && ch?.questionsCount ? ` · ${formatNum(ch.questionsCount)}` : "";
     const item = document.createElement("div");
     item.className = "dropdown-request-item";
 
@@ -1440,7 +1716,7 @@ async function sendDuelChallenge(friendUid, mode, questionsCount = flashQuestion
   openFriendMenuUid = null;
   openFriendFlashMenuUid = null;
   renderFriendsList();
-  const suffix = countToSend ? ` (${countToSend} preguntas)` : "";
+  const suffix = countToSend ? ` (${formatNum(countToSend)} preguntas)` : "";
   showHomeNotice(`Reto (${DUEL_MODE_LABELS[mode] || mode}${suffix}) enviado.`);
 }
 
@@ -1544,7 +1820,7 @@ function renderFriendsList() {
       const btnCount = document.createElement("button");
       btnCount.type = "button";
       btnCount.className = "friend-menu-subitem";
-      btnCount.textContent = `${count} preg.`;
+      btnCount.textContent = `${formatNum(count)} preg.`;
       btnCount.onclick = () => {
         flashQuestionCount = count;
         sendDuelChallenge(uid, "flash", count);
@@ -1726,7 +2002,7 @@ function startQuestionTimer(normDiff, onExpire, persistKey = null) {
     }
 
     qTimerEl.classList.remove("time-up");
-    qTimerEl.textContent = String(timeLeft);
+    qTimerEl.textContent = formatNum(timeLeft);
     return true;
   };
 
@@ -1815,7 +2091,6 @@ function showScreen(name) {
 
   if (name === "shop") {
     openChestInfoId = null;
-    if (shopFeedbackEl) shopFeedbackEl.classList.add("hidden");
     renderCurrencyBar();
     renderShop();
   }
@@ -1871,7 +2146,7 @@ function showResults() {
   btnQuitEl.classList.remove("hidden");
 
   document.getElementById("result-message").textContent = getResultMessage(percent);
-  document.getElementById("result-score").textContent = `Respuestas correctas: ${correctCount}/${total}`;
+  document.getElementById("result-score").textContent = `Respuestas correctas: ${formatNum(correctCount)}/${formatNum(total)}`;
   showScreen("results");
 }
 
@@ -2007,6 +2282,8 @@ btnConfirmInitialUsername.onclick = () => {
   cleanupSocialSubscriptions();
   currenciesCache = loadLocalCurrencies(guestSession);
   chestsCache = loadLocalChests(guestSession);
+  cardsCache = loadLocalCards(guestSession);
+  applyTestGoldSeedOnce(guestSession);
   renderCurrencyBar();
   inputInitialUsername.value = "";
   updateUsernameUI();
@@ -2069,6 +2346,11 @@ btnAuthSubmit.onclick = async () => {
       localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
     }
 
+    if (Array.isArray(userData.cards)) {
+      cardsCache = userData.cards;
+      localStorage.setItem(getCardsStorageKeyForSession(userSession), JSON.stringify(cardsCache));
+    }
+
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -2107,7 +2389,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
-    const freshCurrencies = { coins: 0, caps: 0 };
+    const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
 
     await accRef.set({
       uid,
@@ -2123,6 +2405,7 @@ btnRegisterConfirm.onclick = async () => {
       stats: freshStats,
       currencies: freshCurrencies,
       chests: {},
+      cards: [],
       medals: [],
     });
 
@@ -2131,8 +2414,12 @@ btnRegisterConfirm.onclick = async () => {
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
     localStorage.setItem(getCurrenciesStorageKeyForSession(userSession), JSON.stringify(freshCurrencies));
+    try {
+      localStorage.setItem(getSeedFlagKey(userSession), "1");
+    } catch {}
     currenciesCache = freshCurrencies;
     chestsCache = {};
+    cardsCache = [];
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -2158,7 +2445,11 @@ document.getElementById("btn-1v1-back").onclick = () => {
 };
 document.getElementById("btn-go-stats").onclick = () => { clearHomeNotice(); showScreen("stats"); };
 document.getElementById("btn-stats-back").onclick = () => showScreen("home");
-document.getElementById("btn-go-shop").onclick = () => { clearHomeNotice(); showScreen("shop"); };
+document.getElementById("btn-go-shop").onclick = () => {
+  clearHomeNotice();
+  if (shopFeedbackEl) shopFeedbackEl.classList.add("hidden");
+  showScreen("shop");
+};
 document.getElementById("btn-shop-back").onclick = () => showScreen("home");
 document.getElementById("btn-go-settings").onclick = () => { clearHomeNotice(); showScreen("settings"); };
 document.getElementById("btn-settings-back").onclick = () => showScreen("home");
@@ -2503,7 +2794,7 @@ function handleDuelFinishedRoom(room) {
   btnQuitEl.classList.remove("hidden");
 
   document.getElementById("result-message").textContent = msg;
-  document.getElementById("result-score").textContent = `${label}: ${myVal} - ${rivalVal}`;
+  document.getElementById("result-score").textContent = `${label}: ${formatNum(myVal)} - ${formatNum(rivalVal)}`;
 
   const rivalUid = room[rivalRole]?.uid;
   const alreadyFriend = Boolean(rivalUid && friendsCache && friendsCache[rivalUid]);
@@ -2637,13 +2928,13 @@ function subscribeToRoom(code, isReconnecting = false) {
     if (mode === "clasico") {
       const hostWins = Number(room.roundWins?.host) || 0;
       const guestWins = Number(room.roundWins?.guest) || 0;
-      duelP1El.textContent = `${hostName}: ${hostWins}R`;
-      duelP2El.textContent = `${guestName}: ${guestWins}R`;
+      duelP1El.textContent = `${hostName}: ${formatNum(hostWins)}R`;
+      duelP2El.textContent = `${guestName}: ${formatNum(guestWins)}R`;
     } else {
       const hostScore = Number(room.host?.score) || 0;
       const guestScore = Number(room.guest?.score) || 0;
-      duelP1El.textContent = `${hostName}: ${hostScore}`;
-      duelP2El.textContent = `${guestName}: ${guestScore}`;
+      duelP1El.textContent = `${hostName}: ${formatNum(hostScore)}`;
+      duelP2El.textContent = `${guestName}: ${formatNum(guestScore)}`;
     }
     duelRoomTagEl.textContent = `${mode.toUpperCase()} · ${code}`;
 
@@ -2949,7 +3240,7 @@ function handleClasicoRoomUpdate(room) {
     pendingClasicoKey = null;
     clearQuestionTimer();
     clearPersistedQuestionTimer();
-    duelRoundInfoEl.textContent = `Ronda ${roundIndex + 1}: ${myProg.correct}/${questionsPerRound} aciertos. Esperando al rival...`;
+    duelRoundInfoEl.textContent = `Ronda ${formatNum(roundIndex + 1)}: ${formatNum(myProg.correct)}/${formatNum(questionsPerRound)} aciertos. Esperando al rival...`;
     duelRoundInfoEl.classList.remove("hidden");
     document.getElementById("q-options").innerHTML = "";
     return;
@@ -2987,17 +3278,17 @@ function renderClasicoRoundSummary(room) {
 
   const roundNum = Number(summary.roundNumber) || (Number(room.roundIndex) || 0) + 1;
 
-  roundMatchScoreEl.textContent = `${myName} ${myWins}-${rivalWins} ${rivalName}`;
+  roundMatchScoreEl.textContent = `${myName} ${formatNum(myWins)}-${formatNum(rivalWins)} ${rivalName}`;
 
   if (summary.winnerRole === duelRole) {
-    roundWinnerTextEl.textContent = `¡${myName} se lleva la ronda ${roundNum}!`;
+    roundWinnerTextEl.textContent = `¡${myName} se lleva la ronda ${formatNum(roundNum)}!`;
   } else if (summary.winnerRole === rivalRole) {
-    roundWinnerTextEl.textContent = `¡${rivalName} se lleva la ronda ${roundNum}!`;
+    roundWinnerTextEl.textContent = `¡${rivalName} se lleva la ronda ${formatNum(roundNum)}!`;
   } else {
-    roundWinnerTextEl.textContent = `¡Empate en la ronda ${roundNum}! Ambos suman 1`;
+    roundWinnerTextEl.textContent = `¡Empate en la ronda ${formatNum(roundNum)}! Ambos suman 1`;
   }
 
-  roundDetailScoreEl.textContent = `Resultado de la ronda: ${myCorrect}-${rivalCorrect}`;
+  roundDetailScoreEl.textContent = `Resultado de la ronda: ${formatNum(myCorrect)}-${formatNum(rivalCorrect)}`;
 
   const ready = room.continueReady || {};
   const iAmReady = Boolean(ready[duelRole]);
@@ -3061,7 +3352,7 @@ function renderClasicoQuestion(room, myProg, persistKey) {
   const normCat = normalizeText(q.category);
   const normDiff = normalizeText(q.difficulty);
 
-  document.getElementById("progress").textContent = `R${roundIndex + 1} · ${index + 1}/${sessionQuestions.length}`;
+  document.getElementById("progress").textContent = `R${formatNum(roundIndex + 1)} · ${formatNum(index + 1)}/${formatNum(sessionQuestions.length)}`;
   document.getElementById("q-category").textContent = CATEGORY_LABELS[normCat] || q.category;
 
   const diffEl = document.getElementById("q-difficulty");
@@ -3072,7 +3363,7 @@ function renderClasicoQuestion(room, myProg, persistKey) {
   }
 
   document.getElementById("q-text").textContent = q.question;
-  duelRoundInfoEl.textContent = `Ronda ${roundIndex + 1} (a 3 victorias) · Aciertos ronda: ${myProg.correct}/${questionsPerRound}`;
+  duelRoundInfoEl.textContent = `Ronda ${formatNum(roundIndex + 1)} (a 3 victorias) · Aciertos ronda: ${formatNum(myProg.correct)}/${formatNum(questionsPerRound)}`;
   duelRoundInfoEl.classList.remove("hidden");
 
   const box = document.getElementById("q-options");
@@ -3203,7 +3494,7 @@ function renderFlashQuestion(room, persistKey) {
   const normCat = normalizeText(q.category);
   const normDiff = normalizeText(q.difficulty);
 
-  document.getElementById("progress").textContent = `${index + 1}/${sessionQuestions.length}`;
+  document.getElementById("progress").textContent = `${formatNum(index + 1)}/${formatNum(sessionQuestions.length)}`;
   document.getElementById("q-category").textContent = CATEGORY_LABELS[normCat] || q.category;
 
   const diffEl = document.getElementById("q-difficulty");
@@ -3318,7 +3609,7 @@ function handleTandaRoomUpdate(room) {
         ? `¡${room.host?.name || "Host"} gana en muerte súbita!`
         : `¡${room.guest?.name || "Guest"} gana en muerte súbita!`;
     } else {
-      duelRoundInfoEl.textContent = `Tiro ${shotIndex + 1} resuelto`;
+      duelRoundInfoEl.textContent = `Tiro ${formatNum(shotIndex + 1)} resuelto`;
     }
     duelRoundInfoEl.classList.remove("hidden");
 
@@ -3397,8 +3688,8 @@ function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKe
   const normDiff = normalizeText(q.difficulty);
 
   document.getElementById("progress").textContent = isSuddenDeath
-    ? `Muerte súbita · Tiro ${shotIndex + 1}`
-    : `Tiro ${shotIndex + 1}/${maxShots}`;
+    ? `Muerte súbita · Tiro ${formatNum(shotIndex + 1)}`
+    : `Tiro ${formatNum(shotIndex + 1)}/${formatNum(maxShots)}`;
   document.getElementById("q-category").textContent = CATEGORY_LABELS[normCat] || q.category;
 
   const diffEl = document.getElementById("q-difficulty");
@@ -3509,7 +3800,7 @@ function renderQuestion() {
   const normCat = normalizeText(q.category);
   const normDiff = normalizeText(q.difficulty);
 
-  document.getElementById("progress").textContent = `${index + 1}/${sessionQuestions.length}`;
+  document.getElementById("progress").textContent = `${formatNum(index + 1)}/${formatNum(sessionQuestions.length)}`;
   document.getElementById("q-category").textContent = CATEGORY_LABELS[normCat] || q.category;
 
   const diffEl = document.getElementById("q-difficulty");
