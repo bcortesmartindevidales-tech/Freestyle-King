@@ -61,6 +61,23 @@ body {
   box-sizing: border-box;
 }
 
+/* Apertura de cofre: fondo a pantalla completa sin marco ni padding del escenario */
+.stage-shell.is-chest-fullscreen {
+  max-width: none;
+  width: 100vw;
+  background: #000000;
+}
+
+.stage-shell.is-chest-fullscreen .stage-backdrop {
+  display: none;
+}
+
+.stage-shell.is-chest-fullscreen .stage-content {
+  padding: 0;
+  width: 100vw;
+  min-height: 100dvh;
+}
+
 /* Barra superior de divisas (solo en Inicio y Tienda) */
 .currency-bar {
   display: flex;
@@ -100,6 +117,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.stage-shell.is-chest-fullscreen #screen-chest-opening {
+  gap: 0;
+  width: 100vw;
+  min-height: 100dvh;
 }
 
 .hidden {
@@ -510,17 +533,18 @@ fieldset legend {
   font-weight: 700;
 }
 
-/* Pantalla de apertura de cofre (3 toques) */
+/* Pantalla de apertura de cofre (3 toques, pantalla completa real) */
 .chest-opening-scene {
   position: relative;
-  min-height: calc(100dvh - 32px);
-  border-radius: 16px;
+  width: 100vw;
+  min-height: 100dvh;
+  border-radius: 0;
   overflow: hidden;
-  border: 3px solid #111827;
+  border: none;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  box-shadow: none;
 }
 
 .chest-scene-bg-img {
@@ -538,7 +562,7 @@ fieldset legend {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.08) 0%, rgba(0, 0, 0, 0.36) 100%);
+  background: radial-gradient(circle at 50% 66%, rgba(0, 0, 0, 0.04) 0%, rgba(0, 0, 0, 0.32) 100%);
   transition: opacity 280ms ease;
 }
 
@@ -551,23 +575,17 @@ fieldset legend {
 .chest-scene-inner {
   position: relative;
   z-index: 2;
-  min-height: calc(100dvh - 32px);
-  padding: 20px 16px;
+  width: 100%;
+  min-height: 100dvh;
   box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
 }
 
-.chest-tap-hint {
-  text-align: center;
-  font-weight: 800;
-}
-
+/* Cofre centrado justo sobre los anillos del foco de luz */
 .chest-open-stage {
-  position: relative;
+  position: absolute;
+  left: 50%;
+  top: 66%;
+  transform: translate(-50%, -50%);
   width: 240px;
   height: 210px;
   display: flex;
@@ -575,10 +593,28 @@ fieldset legend {
   justify-content: center;
 }
 
+.chest-idle-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 14px);
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: 85vw;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  animation: chest-hint-fade 380ms ease-out forwards;
+}
+
 .chest-glow {
   position: absolute;
-  width: 185px;
-  height: 185px;
+  width: 195px;
+  height: 195px;
   border-radius: 999px;
   background: radial-gradient(circle, var(--chest-glow) 0%, rgba(255, 255, 255, 0) 72%);
   opacity: 0;
@@ -590,15 +626,15 @@ fieldset legend {
 .chest-open-img {
   position: relative;
   z-index: 2;
-  width: 190px;
-  height: 190px;
+  width: 195px;
+  height: 195px;
   object-fit: contain;
   transform-origin: center bottom;
 }
 
 .chest-flash {
   position: absolute;
-  inset: -24px;
+  inset: -40px;
   border-radius: 20px;
   background: #ffffff;
   opacity: 0;
@@ -651,26 +687,44 @@ fieldset legend {
   animation: chest-flash-hit 520ms ease-out forwards;
 }
 
-.chest-reward-pill {
-  background: #ffffff;
-  border: 3px solid #111827;
-  border-radius: 14px;
-  padding: 14px 18px;
-  text-align: center;
-  font-size: 19px;
-  font-weight: 900;
-  color: #111827;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+/* Recompensa centrada sin caja */
+.chest-reward-display {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: transparent;
+  border: none;
+  padding: 0;
   animation: chest-reward-in 320ms ease-out forwards;
 }
 
-.chest-reward-tap-note {
-  font-size: 12px;
-  font-weight: 700;
-  color: #4b5563;
+.chest-reward-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 36px;
+  font-weight: 900;
+  color: #ffffff;
+  -webkit-text-stroke: 1.5px #111827;
+  paint-order: stroke fill;
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+  white-space: nowrap;
+}
+
+.chest-reward-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.7));
+  flex-shrink: 0;
 }
 
 /* Estado "solo fondo" cuando toca carta */
@@ -688,6 +742,11 @@ fieldset legend {
   inset: 0;
   z-index: 10;
   cursor: pointer;
+}
+
+@keyframes chest-hint-fade {
+  from { opacity: 0; transform: translate(-50%, 6px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
 }
 
 @keyframes chest-shake-1 {
@@ -725,8 +784,8 @@ fieldset legend {
 }
 
 @keyframes chest-reward-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translate(-50%, -44%) scale(0.92); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
 
 /* Pantalla Perfil */

@@ -193,6 +193,7 @@ let chestTapCount = 0;
 let chestOpeningStageState = "tapping"; // "tapping" | "animating" | "claim_resources" | "claim_card"
 let pendingChestReward = null;
 let chestOpenTimers = [];
+let chestIdleHintTimer = null;
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
@@ -201,6 +202,7 @@ const FLASH_TIME_LABEL_MS = 500;
 const REMATCH_ACCEPTED_MS = 1200;
 const FEEDBACK_DELAY_MS = 1200;
 const SUDDEN_DEATH_BANNER_MS = 2600;
+const CHEST_IDLE_HINT_DELAY_MS = 5000;
 
 const USERNAME_STORAGE_KEY = "freestyle_king_username_v1";
 const STATS_STORAGE_KEY = "freestyle_king_stats_v1";
@@ -253,6 +255,7 @@ const screens = {
   results: document.getElementById("screen-results"),
 };
 
+const stageShellEl = document.querySelector(".stage-shell");
 const countButtons = document.querySelectorAll(".count-btn");
 const startBtn = document.getElementById("btn-start");
 const diffInputs = document.querySelectorAll('#fieldset-difficulty input[type="checkbox"]');
@@ -268,14 +271,10 @@ const shopFeedbackEl = document.getElementById("shop-feedback");
 // Apertura de cofre
 const chestOpeningSceneEl = document.getElementById("chest-opening-scene");
 const chestOpeningBgEl = document.getElementById("chest-opening-bg");
-const chestOpeningHudEl = document.getElementById("chest-opening-hud");
-const chestOpeningTitleEl = document.getElementById("chest-opening-title");
-const chestTapHintEl = document.getElementById("chest-tap-hint");
-const chestOpeningStageEl = document.getElementById("chest-opening-stage");
 const chestOpeningParticlesEl = document.getElementById("chest-opening-particles");
 const chestOpeningImgEl = document.getElementById("chest-opening-img");
-const chestRewardPillEl = document.getElementById("chest-reward-pill");
-const chestRewardTextEl = document.getElementById("chest-reward-text");
+const chestIdleHintEl = document.getElementById("chest-idle-hint");
+const chestRewardDisplayEl = document.getElementById("chest-reward-display");
 const chestCardClaimHitEl = document.getElementById("chest-card-claim-hit");
 
 const modalBuyChestEl = document.getElementById("modal-buy-chest");
@@ -820,6 +819,20 @@ function rollChestReward(chestId) {
 function clearChestOpenTimers() {
   chestOpenTimers.forEach(id => clearTimeout(id));
   chestOpenTimers = [];
+  if (chestIdleHintTimer !== null) {
+    clearTimeout(chestIdleHintTimer);
+    chestIdleHintTimer = null;
+  }
+}
+
+function hideChestIdleHint() {
+  if (chestIdleHintTimer !== null) {
+    clearTimeout(chestIdleHintTimer);
+    chestIdleHintTimer = null;
+  }
+  if (chestIdleHintEl) {
+    chestIdleHintEl.classList.add("hidden");
+  }
 }
 
 function spawnOpeningParticles(count = 24) {
@@ -836,6 +849,41 @@ function spawnOpeningParticles(count = 24) {
   }
 }
 
+function renderVisualResourceReward(reward) {
+  if (!chestRewardDisplayEl) return;
+  chestRewardDisplayEl.innerHTML = "";
+
+  if (reward.gold > 0) {
+    const goldRow = document.createElement("div");
+    goldRow.className = "chest-reward-row";
+    const goldText = document.createElement("span");
+    goldText.textContent = `x${formatNum(reward.gold)}`;
+    const goldIcon = document.createElement("img");
+    goldIcon.src = "oro.png";
+    goldIcon.alt = "oro";
+    goldIcon.className = "chest-reward-icon";
+    goldRow.appendChild(goldText);
+    goldRow.appendChild(goldIcon);
+    chestRewardDisplayEl.appendChild(goldRow);
+  }
+
+  if (reward.caps > 0) {
+    const capsRow = document.createElement("div");
+    capsRow.className = "chest-reward-row";
+    const capsText = document.createElement("span");
+    capsText.textContent = `x${formatNum(reward.caps)}`;
+    const capsIcon = document.createElement("img");
+    capsIcon.src = "gorras.png";
+    capsIcon.alt = "gorras";
+    capsIcon.className = "chest-reward-icon";
+    capsRow.appendChild(capsText);
+    capsRow.appendChild(capsIcon);
+    chestRewardDisplayEl.appendChild(capsRow);
+  }
+
+  chestRewardDisplayEl.classList.remove("hidden");
+}
+
 function startChestOpeningScreen(chest) {
   clearChestOpenTimers();
   activeOpeningChest = chest;
@@ -848,20 +896,35 @@ function startChestOpeningScreen(chest) {
   chestOpeningSceneEl.classList.remove("is-opened", "is-card-only");
 
   if (chestOpeningBgEl) chestOpeningBgEl.src = chest.bgImage || "fondo_cofre_basico.jpeg";
-  chestOpeningTitleEl.textContent = chest.name;
-  chestTapHintEl.textContent = "Toca la pantalla para abrir (0/3)";
   chestOpeningImgEl.src = chest.image;
   chestOpeningImgEl.alt = chest.name;
   chestOpeningImgEl.style.animation = "";
   chestOpeningParticlesEl.innerHTML = "";
 
-  chestRewardPillEl.classList.add("hidden");
+  if (chestIdleHintEl) chestIdleHintEl.classList.add("hidden");
+  if (chestRewardDisplayEl) {
+    chestRewardDisplayEl.innerHTML = "";
+    chestRewardDisplayEl.classList.add("hidden");
+  }
   chestCardClaimHitEl.classList.add("hidden");
 
   showScreen("chestOpening");
+
+  chestIdleHintTimer = window.setTimeout(() => {
+    chestIdleHintTimer = null;
+    if (
+      activeOpeningChest &&
+      chestOpeningStageState === "tapping" &&
+      chestTapCount === 0 &&
+      chestIdleHintEl
+    ) {
+      chestIdleHintEl.classList.remove("hidden");
+    }
+  }, CHEST_IDLE_HINT_DELAY_MS);
 }
 
 function claimChestRewardAndReturnShop() {
+  clearChestOpenTimers();
   if (!pendingChestReward) {
     activeOpeningChest = null;
     showScreen("shop");
@@ -891,13 +954,7 @@ function claimChestRewardAndReturnShop() {
 function handleChestOpeningTap(e) {
   if (!activeOpeningChest) return;
 
-  if (chestOpeningStageState === "claim_resources") {
-    if (e && e.stopPropagation) e.stopPropagation();
-    claimChestRewardAndReturnShop();
-    return;
-  }
-
-  if (chestOpeningStageState === "claim_card") {
+  if (chestOpeningStageState === "claim_resources" || chestOpeningStageState === "claim_card") {
     if (e && e.stopPropagation) e.stopPropagation();
     claimChestRewardAndReturnShop();
     return;
@@ -905,6 +962,7 @@ function handleChestOpeningTap(e) {
 
   if (chestOpeningStageState !== "tapping") return;
 
+  hideChestIdleHint();
   chestTapCount += 1;
   chestOpeningSceneEl.dataset.tap = String(chestTapCount);
 
@@ -913,12 +971,10 @@ function handleChestOpeningTap(e) {
   chestOpeningImgEl.style.animation = "";
 
   if (chestTapCount < 3) {
-    chestTapHintEl.textContent = `Toca la pantalla para abrir (${chestTapCount}/3)`;
     return;
   }
 
   chestOpeningStageState = "animating";
-  chestTapHintEl.textContent = "¡Abriendo!";
   chestOpeningSceneEl.classList.add("is-opened");
   spawnOpeningParticles(26);
 
@@ -927,11 +983,9 @@ function handleChestOpeningTap(e) {
       if (!pendingChestReward) return;
 
       if (pendingChestReward.type === "resources") {
-        chestRewardTextEl.textContent = pendingChestReward.text;
-        chestRewardPillEl.classList.remove("hidden");
+        renderVisualResourceReward(pendingChestReward);
         chestOpeningStageState = "claim_resources";
       } else {
-        // Solo el fondo, sin nada más mostrado; al tocar se añade al inventario
         chestOpeningSceneEl.classList.add("is-card-only");
         chestCardClaimHitEl.classList.remove("hidden");
         chestOpeningStageState = "claim_card";
@@ -944,8 +998,8 @@ if (chestOpeningSceneEl) {
   chestOpeningSceneEl.addEventListener("click", handleChestOpeningTap);
 }
 
-if (chestRewardPillEl) {
-  chestRewardPillEl.addEventListener("click", e => {
+if (chestRewardDisplayEl) {
+  chestRewardDisplayEl.addEventListener("click", e => {
     e.stopPropagation();
     if (chestOpeningStageState === "claim_resources") {
       claimChestRewardAndReturnShop();
@@ -2079,6 +2133,9 @@ function showScreen(name) {
   clearNextTimer();
   clearQuestionTimer();
   closeModals();
+  if (stageShellEl) {
+    stageShellEl.classList.toggle("is-chest-fullscreen", name === "chestOpening");
+  }
   Object.values(screens).forEach(el => {
     if (el) el.classList.add("hidden");
   });
