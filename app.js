@@ -136,6 +136,11 @@ function bufferAnswerReward(normDiff, normCat, isCorrect, mode = "solo") {
   pendingMatchState.answers.push({ normDiff, normCat, isCorrect, mode });
 }
 
+function isSelfDuelRoom(room) {
+  if (!room || !room.host?.uid || !room.guest?.uid) return false;
+  return String(room.host.uid) === String(room.guest.uid);
+}
+
 function commitPendingMatchRewards(finalKey, wonDuel = false, duelMode = null) {
   if (lastRewardsRenderedKey === finalKey && pendingMatchState.committed) {
     return { gold: pendingMatchState.gold, caps: pendingMatchState.caps };
@@ -143,19 +148,26 @@ function commitPendingMatchRewards(finalKey, wonDuel = false, duelMode = null) {
 
   const mode = duelMode || pendingMatchState.mode || "solo";
   const cfg = REWARD_CONFIG[mode] || REWARD_CONFIG.solo;
+  const isDuelSelfMatch = mode !== "solo" && isSelfDuelRoom(latestRoomSnapshot);
 
   if (!pendingMatchState.committed) {
     pendingMatchState.answers.forEach(a => {
       recordAnswer(a.normDiff, a.normCat, a.isCorrect, a.mode);
     });
 
-    if (wonDuel && cfg.winGold > 0) {
-      pendingMatchState.gold += cfg.winGold;
+    if (isDuelSelfMatch) {
+      pendingMatchState.gold = 0;
+      pendingMatchState.caps = 0;
+    } else {
+      if (wonDuel && cfg.winGold > 0) {
+        pendingMatchState.gold += cfg.winGold;
+      }
+
+      if (pendingMatchState.gold > 0 || pendingMatchState.caps > 0) {
+        grantCurrencyReward(pendingMatchState.gold, pendingMatchState.caps);
+      }
     }
 
-    if (pendingMatchState.gold > 0 || pendingMatchState.caps > 0) {
-      grantCurrencyReward(pendingMatchState.gold, pendingMatchState.caps);
-    }
     pendingMatchState.committed = true;
     lastRewardsRenderedKey = finalKey;
   }
@@ -164,7 +176,11 @@ function commitPendingMatchRewards(finalKey, wonDuel = false, duelMode = null) {
 }
 
 function renderMatchRewardsBox(gold, caps) {
-  const resultsBox = document.querySelector(".results-box");
+  const resultsScreen = document.getElementById("screen-results");
+  const resultsBox =
+    (resultsScreen && resultsScreen.querySelector(".results-box")) ||
+    document.querySelector(".results-box") ||
+    resultsScreen;
   if (!resultsBox) return;
 
   let box = document.getElementById("match-rewards-box");
@@ -184,7 +200,11 @@ function renderMatchRewardsBox(gold, caps) {
     box.appendChild(title);
     box.appendChild(list);
     resultsBox.appendChild(box);
+  } else if (box.parentNode !== resultsBox) {
+    resultsBox.appendChild(box);
   }
+
+  box.classList.remove("hidden");
 
   const list = document.getElementById("match-rewards-list");
   if (!list) return;
@@ -1973,6 +1993,12 @@ async function sendDuelChallenge(friendUid, mode, questionsCount = flashQuestion
 async function acceptDuelChallenge(challengeId, challenge) {
   const session = loadAuthSession();
   if (!db || !session || session.guest || !session.uid || !challenge) return;
+  if (challenge.fromUid && String(challenge.fromUid) === String(session.uid)) {
+    await db.ref(`users/${session.uid}/duelChallenges/${challengeId}`).remove().catch(() => {});
+    showHomeNotice("No puedes aceptar un reto de tu propia cuenta.");
+    return;
+  }
+
   const mode = challenge.mode || "clasico";
   const qCount = Number(challenge.questionsCount) || flashQuestionCount || 5;
   const code = generateRoomCode(6);
@@ -2409,9 +2435,8 @@ function showResults() {
   document.getElementById("result-score").textContent = `Respuestas correctas: ${formatNum(correctCount)}/${formatNum(total)}`;
 
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
-  renderMatchRewardsBox(rewards.gold, rewards.caps);
-
   showScreen("results");
+  renderMatchRewardsBox(rewards.gold, rewards.caps);
 }
 
 function bootApp() {
@@ -3071,7 +3096,6 @@ function handleDuelFinishedRoom(room) {
   recordDuelMatchResult(mode, won);
 
   const rewards = commitPendingMatchRewards(`duel-${currentRoomCode}-${cycle}`, won, mode);
-  renderMatchRewardsBox(rewards.gold, rewards.caps);
 
   soloResultsActionsEl.classList.add("hidden");
   duelResultsActionsEl.classList.remove("hidden");
@@ -3165,6 +3189,7 @@ function handleDuelFinishedRoom(room) {
   if (screens.results && screens.results.classList.contains("hidden")) {
     showScreen("results");
   }
+  renderMatchRewardsBox(rewards.gold, rewards.caps);
 }
 
 function subscribeToRoom(code, isReconnecting = false) {
@@ -3331,6 +3356,10 @@ btnJoinRoom.onclick = () => {
     const room = snapshot.val();
     if (!room) {
       showJoinError("No existe ninguna sala con ese código.");
+      return;
+    }
+    if (guestUid && room.host?.uid && String(room.host.uid) === String(guestUid)) {
+      showJoinError("No puedes unirte a una sala creada por tu propia cuenta.");
       return;
     }
     if (room.status === "finished" || room.status === "disconnected") {
