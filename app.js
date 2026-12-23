@@ -77,16 +77,106 @@ const CURRENCIES_STORAGE_KEY = "freestyle_king_currencies_v1";
 const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
 
 const CHEST_CATALOG = [
-  { id: "basico", name: "Cofre básico", goldPrice: 25000, capsPrice: null },
-  { id: "dorado", name: "Cofre dorado", goldPrice: 75000, capsPrice: 40 },
-  { id: "esmeralda", name: "Cofre de esmeralda", goldPrice: 240000, capsPrice: 110 },
-  { id: "platino", name: "Cofre de platino", goldPrice: 475000, capsPrice: 200 },
-  { id: "diamante", name: "Cofre de diamante", goldPrice: 1000000, capsPrice: 375 },
+  {
+    id: "basico",
+    name: "Cofre básico",
+    image: "cofrbasico.png",
+    goldPrice: 25000,
+    capsPrice: null,
+    infoSections: [
+      {
+        label: "85% Oro + Gorras",
+        items: [
+          "Oro: 6.000 (35%), 9.000 (30%), 18.000 (20%), 45.000 (10%), 120.000 (5%)",
+          "Gorras: 0 (10%), 1 (30%), 2 (35%), 3 (20%), 4 (5%)",
+        ],
+      },
+      {
+        label: "15% Carta",
+        items: [
+          "<81 media: 80%",
+          "82-84 media: 12%",
+          "85-86 media: 6%",
+          "+87 media: 2%",
+        ],
+      },
+    ],
+  },
+  {
+    id: "dorado",
+    name: "Cofre dorado",
+    image: "cofrdor.jpeg",
+    goldPrice: 75000,
+    capsPrice: 40,
+    infoSections: [
+      {
+        label: "100% Carta",
+        items: [
+          "<81: 20%",
+          "82-83: 32%",
+          "84: 30%",
+          "85-86: 10%",
+          "87-88: 5%",
+          "+89: 3%",
+        ],
+      },
+    ],
+  },
+  {
+    id: "esmeralda",
+    name: "Cofre de esmeralda",
+    image: "cofresm.jpeg",
+    goldPrice: 240000,
+    capsPrice: 110,
+    infoSections: [
+      {
+        label: "100% Carta",
+        items: [
+          "85-86: 50%",
+          "87-88: 30%",
+          "89-90: 12%",
+          "+91: 8%",
+        ],
+      },
+    ],
+  },
+  {
+    id: "platino",
+    name: "Cofre de platino",
+    image: "cofreplat.jpeg",
+    goldPrice: 475000,
+    capsPrice: 200,
+    infoSections: [
+      {
+        label: "100% Carta",
+        items: [
+          "87-90: 70%",
+          "+90: 30%",
+        ],
+      },
+    ],
+  },
+  {
+    id: "diamante",
+    name: "Cofre de diamante",
+    image: "cofrediam.jpeg",
+    goldPrice: 1000000,
+    capsPrice: 375,
+    infoSections: [
+      {
+        label: "100% Carta",
+        items: [
+          "+90: 100%",
+        ],
+      },
+    ],
+  },
 ];
 
-let currenciesCache = { coins: 25000, caps: 40 };
+let currenciesCache = { coins: 0, caps: 0 };
 let chestsCache = {};
 let pendingBuyChest = null;
+let openChestInfoId = null;
 
 const DISCONNECT_GRACE_MS = 12000;
 const INTRO_AUTO_START_MS = 3000;
@@ -395,14 +485,14 @@ function syncCurrencyBarVisibility(screenName) {
 function loadLocalCurrencies(session = loadAuthSession()) {
   try {
     const raw = localStorage.getItem(getCurrenciesStorageKeyForSession(session));
-    if (!raw) return { coins: 25000, caps: 40 };
+    if (!raw) return { coins: 0, caps: 0 };
     const parsed = JSON.parse(raw);
     return {
       coins: Math.max(0, Number(parsed?.coins) || 0),
       caps: Math.max(0, Number(parsed?.caps) || 0),
     };
   } catch {
-    return { coins: 25000, caps: 40 };
+    return { coins: 0, caps: 0 };
   }
 }
 
@@ -465,6 +555,34 @@ function createPriceButtonContent(amount, currencyType) {
   return fragment;
 }
 
+function createChestInfoPopover(chest) {
+  const box = document.createElement("div");
+  box.className = `chest-info-popover ${openChestInfoId === chest.id ? "" : "hidden"}`;
+
+  const heading = document.createElement("p");
+  heading.className = "chest-info-title";
+  heading.textContent = "Probabilidades";
+  box.appendChild(heading);
+
+  (chest.infoSections || []).forEach(sec => {
+    const secTitle = document.createElement("p");
+    secTitle.className = "chest-info-section";
+    secTitle.textContent = sec.label;
+    box.appendChild(secTitle);
+
+    const ul = document.createElement("ul");
+    ul.className = "chest-info-list";
+    (sec.items || []).forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      ul.appendChild(li);
+    });
+    box.appendChild(ul);
+  });
+
+  return box;
+}
+
 function renderShop() {
   if (!shopChestsGridEl) return;
   shopChestsGridEl.innerHTML = "";
@@ -476,13 +594,34 @@ function renderShop() {
       card.classList.add("chest-card--span-2");
     }
 
-    const imgBox = document.createElement("div");
-    imgBox.className = "chest-image-placeholder";
-    imgBox.setAttribute("aria-hidden", "true");
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "chest-image-wrap";
+
+    const img = document.createElement("img");
+    img.src = chest.image;
+    img.alt = chest.name;
+    img.className = "chest-image";
+
+    const infoBtn = document.createElement("button");
+    infoBtn.type = "button";
+    infoBtn.className = `chest-info-btn ${openChestInfoId === chest.id ? "is-open" : ""}`;
+    infoBtn.textContent = "i";
+    infoBtn.setAttribute("aria-label", `Ver probabilidades de ${chest.name}`);
+    infoBtn.setAttribute("aria-expanded", String(openChestInfoId === chest.id));
+    infoBtn.onclick = e => {
+      e.stopPropagation();
+      openChestInfoId = openChestInfoId === chest.id ? null : chest.id;
+      renderShop();
+    };
+
+    imgWrap.appendChild(img);
+    imgWrap.appendChild(infoBtn);
 
     const title = document.createElement("p");
     title.className = "chest-name";
     title.textContent = chest.name;
+
+    const infoPopover = createChestInfoPopover(chest);
 
     const buttonsWrap = document.createElement("div");
     buttonsWrap.className = "chest-price-buttons";
@@ -503,8 +642,9 @@ function renderShop() {
       buttonsWrap.appendChild(capsBtn);
     }
 
-    card.appendChild(imgBox);
+    card.appendChild(imgWrap);
     card.appendChild(title);
+    card.appendChild(infoPopover);
     card.appendChild(buttonsWrap);
     shopChestsGridEl.appendChild(card);
   });
@@ -1674,6 +1814,7 @@ function showScreen(name) {
   }
 
   if (name === "shop") {
+    openChestInfoId = null;
     if (shopFeedbackEl) shopFeedbackEl.classList.add("hidden");
     renderCurrencyBar();
     renderShop();
@@ -1776,6 +1917,12 @@ document.addEventListener("click", e => {
     e.target !== homeUsernameEl
   ) {
     closeProfileDropdown();
+  }
+  if (openChestInfoId && !e.target.closest(".chest-card")) {
+    openChestInfoId = null;
+    if (screens.shop && !screens.shop.classList.contains("hidden")) {
+      renderShop();
+    }
   }
 });
 
@@ -1960,7 +2107,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
-    const freshCurrencies = { coins: 25000, caps: 40 };
+    const freshCurrencies = { coins: 0, caps: 0 };
 
     await accRef.set({
       uid,

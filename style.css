@@ -356,9 +356,11 @@ fieldset legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  align-items: start;
 }
 
 .chest-card {
+  position: relative;
   background: #ffffff;
   border: 2px solid var(--box-border);
   border-radius: 12px;
@@ -376,12 +378,83 @@ fieldset legend {
   justify-self: center;
 }
 
-.chest-image-placeholder {
+.chest-image-wrap {
+  position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  border: 2px dashed #9ca3af;
+  border: 2px solid #d1d5db;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.chest-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.chest-info-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid #111827;
+  background: #ffffff;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  z-index: 2;
+}
+
+.chest-info-btn.is-open {
+  background: #111827;
+  color: #ffffff;
+}
+
+.chest-info-popover {
+  width: 100%;
+  box-sizing: border-box;
+  border: 2px solid #111827;
   border-radius: 10px;
   background: #f9fafb;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #111827;
+  text-align: left;
+}
+
+.chest-info-title {
+  margin: 0 0 4px 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.chest-info-section {
+  margin: 4px 0 2px 0;
+  font-weight: 700;
+}
+
+.chest-info-list {
+  margin: 0;
+  padding-left: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .chest-name {
