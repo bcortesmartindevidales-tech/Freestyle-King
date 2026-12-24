@@ -5,9 +5,9 @@
     "difficulty": "facil",
     "question": "En la final de la RB Inter 2018, Wos le dijo a Aczino: 'Gane o pierda esta gente se va llena de orgullo, _'",
     "options": [
-      "esa es la diferencia entre mi país y el tuyo",
       "esa es la diferencia entre mi equipo y el tuyo",
       "esa es la diferencia entre mis huevos y los tuyos",
+      "esa es la diferencia entre mi país y el tuyo",
       "esa es la diferencia entre yo y este capullo"
     ],
     "answer": 0
@@ -557,7 +557,7 @@
     "id": 56,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿En qué competencia se hizo famoso el recurso del '¿Nos van a ganar?'",
+    "question": "¿En qué competencia se hizo famoso el recurso del '¿Nos van a ganar?'?",
     "options": [
       "God Level 3v3",
       "FMS Perú",

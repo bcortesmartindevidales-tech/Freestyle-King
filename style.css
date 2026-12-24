@@ -129,6 +129,44 @@ body {
   display: none !important;
 }
 
+/* Cofres diarios en Inicio (debajo de Configuración) */
+.daily-solo-chests-box {
+  margin-top: 4px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+.daily-solo-chests-icons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.daily-solo-chest-img {
+  width: 52px;
+  height: 42px;
+  object-fit: contain;
+  display: block;
+}
+
+.daily-solo-chests-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #374151;
+  text-align: center;
+}
+
 /* Cajas para elementos que antes flotaban */
 .hud-box {
   background: var(--box-bg);
@@ -513,6 +551,14 @@ fieldset legend {
 
 .btn-buy-green:hover:not(:disabled) {
   background: linear-gradient(180deg, #16a34a 0%, #166534 100%);
+}
+
+.btn-claim-free.is-claimed,
+.btn-claim-free:disabled {
+  background: #d1d5db;
+  color: #4b5563;
+  border-color: #6b7280;
+  box-shadow: none;
 }
 
 .price-icon {

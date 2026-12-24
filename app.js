@@ -76,6 +76,8 @@ const handledAcceptedChallenges = new Set();
 const CURRENCIES_STORAGE_KEY = "freestyle_king_currencies_v1";
 const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
 const CARDS_STORAGE_KEY = "freestyle_king_cards_v1";
+const DAILY_CHESTS_STORAGE_KEY = "freestyle_king_daily_chests_v1";
+const DAILY_SOLO_CHEST_LIMIT = 4;
 const TEST_GOLD_SEED_AMOUNT = 5000000;
 const TEST_GOLD_SEED_FLAG_PREFIX = "freestyle_king_test_gold_5m_v1_";
 
@@ -91,6 +93,104 @@ const REWARD_CONFIG = {
 let pendingMatchState = createEmptyPendingMatchState();
 let lastRewardsRenderedKey = null;
 let pendingExitAction = null;
+
+// Cofres diarios (0:00 local)
+let autoOpenBasicChestOnHome = false;
+let returnScreenAfterChest = "shop";
+
+function getLocalDayKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getDailyChestsStorageKey(session = loadAuthSession()) {
+  if (session && !session.guest && session.uid) {
+    return `${DAILY_CHESTS_STORAGE_KEY}_${session.uid}`;
+  }
+  return `${DAILY_CHESTS_STORAGE_KEY}_guest`;
+}
+
+function loadDailyChestState(session = loadAuthSession()) {
+  const today = getLocalDayKey();
+  const fallback = { date: today, soloUnlocked: 0, shopFreeClaimed: false };
+  try {
+    const raw = localStorage.getItem(getDailyChestsStorageKey(session));
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.date !== today) return fallback;
+    return {
+      date: today,
+      soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(parsed.soloUnlocked) || 0)),
+      shopFreeClaimed: Boolean(parsed.shopFreeClaimed),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveDailyChestState(state, session = loadAuthSession()) {
+  const normalized = {
+    date: getLocalDayKey(),
+    soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(state?.soloUnlocked) || 0)),
+    shopFreeClaimed: Boolean(state?.shopFreeClaimed),
+  };
+  try {
+    localStorage.setItem(getDailyChestsStorageKey(session), JSON.stringify(normalized));
+  } catch {}
+  return normalized;
+}
+
+function getRemainingDailySoloChests() {
+  const state = loadDailyChestState();
+  return Math.max(0, DAILY_SOLO_CHEST_LIMIT - state.soloUnlocked);
+}
+
+function renderDailySoloChestsWidget() {
+  const homeScreen = screens.home;
+  const settingsBtn = document.getElementById("btn-go-settings");
+  if (!homeScreen || !settingsBtn) return;
+
+  let widget = document.getElementById("daily-solo-chests-widget");
+  if (!widget) {
+    widget = document.createElement("div");
+    widget.id = "daily-solo-chests-widget";
+    widget.className = "daily-solo-chests-box";
+
+    const iconsRow = document.createElement("div");
+    iconsRow.id = "daily-solo-chests-icons";
+    iconsRow.className = "daily-solo-chests-icons";
+
+    const hint = document.createElement("p");
+    hint.className = "daily-solo-chests-hint";
+    hint.textContent = "¡Juega partidas individuales para reclamar!";
+
+    widget.appendChild(iconsRow);
+    widget.appendChild(hint);
+
+    if (settingsBtn.nextSibling) {
+      homeScreen.insertBefore(widget, settingsBtn.nextSibling);
+    } else {
+      homeScreen.appendChild(widget);
+    }
+  }
+
+  const iconsRow = document.getElementById("daily-solo-chests-icons");
+  if (!iconsRow) return;
+  iconsRow.innerHTML = "";
+
+  const remaining = getRemainingDailySoloChests();
+  for (let i = 0; i < remaining; i++) {
+    const img = document.createElement("img");
+    img.src = "cofrbasico.png";
+    img.alt = "Cofre básico diario";
+    img.className = "daily-solo-chest-img";
+    iconsRow.appendChild(img);
+  }
+
+  widget.classList.remove("hidden");
+}
 
 function createEmptyPendingMatchState() {
   return {
@@ -310,7 +410,8 @@ const CHEST_CATALOG = [
     name: "Cofre básico",
     image: "cofrbasico.png",
     bgImage: "fondo_cofre_basico.jpeg",
-    goldPrice: 25000,
+    freeDaily: true,
+    goldPrice: null,
     capsPrice: null,
     infoSections: [
       {
@@ -890,9 +991,18 @@ function createChestInfoPopover(chest) {
   return box;
 }
 
+function claimDailyShopFreeBasicChest(chest) {
+  const dailyState = loadDailyChestState();
+  if (dailyState.shopFreeClaimed) return;
+  saveDailyChestState({ ...dailyState, shopFreeClaimed: true });
+  addChestToInventory(chest.id);
+  startChestOpeningScreen(chest, "shop");
+}
+
 function renderShop() {
   if (!shopChestsGridEl) return;
   shopChestsGridEl.innerHTML = "";
+  const dailyState = loadDailyChestState();
 
   CHEST_CATALOG.forEach((chest, idx) => {
     const card = document.createElement("div");
@@ -933,20 +1043,32 @@ function renderShop() {
     const buttonsWrap = document.createElement("div");
     buttonsWrap.className = "chest-price-buttons";
 
-    const goldBtn = document.createElement("button");
-    goldBtn.type = "button";
-    goldBtn.className = "btn-buy-green";
-    goldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
-    goldBtn.onclick = () => openBuyChestModal(chest, "coins");
-    buttonsWrap.appendChild(goldBtn);
+    if (chest.freeDaily) {
+      const freeBtn = document.createElement("button");
+      freeBtn.type = "button";
+      freeBtn.className = `btn-buy-green btn-claim-free ${dailyState.shopFreeClaimed ? "is-claimed" : ""}`;
+      freeBtn.disabled = dailyState.shopFreeClaimed;
+      freeBtn.textContent = dailyState.shopFreeClaimed ? "Reclamado" : "Gratis (1/día)";
+      freeBtn.onclick = () => claimDailyShopFreeBasicChest(chest);
+      buttonsWrap.appendChild(freeBtn);
+    } else {
+      if (chest.goldPrice !== null) {
+        const goldBtn = document.createElement("button");
+        goldBtn.type = "button";
+        goldBtn.className = "btn-buy-green";
+        goldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
+        goldBtn.onclick = () => openBuyChestModal(chest, "coins");
+        buttonsWrap.appendChild(goldBtn);
+      }
 
-    if (chest.capsPrice !== null) {
-      const capsBtn = document.createElement("button");
-      capsBtn.type = "button";
-      capsBtn.className = "btn-buy-green";
-      capsBtn.appendChild(createPriceButtonContent(chest.capsPrice, "caps"));
-      capsBtn.onclick = () => openBuyChestModal(chest, "caps");
-      buttonsWrap.appendChild(capsBtn);
+      if (chest.capsPrice !== null) {
+        const capsBtn = document.createElement("button");
+        capsBtn.type = "button";
+        capsBtn.className = "btn-buy-green";
+        capsBtn.appendChild(createPriceButtonContent(chest.capsPrice, "caps"));
+        capsBtn.onclick = () => openBuyChestModal(chest, "caps");
+        buttonsWrap.appendChild(capsBtn);
+      }
     }
 
     card.appendChild(imgWrap);
@@ -964,31 +1086,20 @@ function openBuyChestModal(chest, preferredMethod = "coins") {
   buyChestErrorEl.textContent = "";
   buyChestOptionsEl.innerHTML = "";
 
-  if (chest.capsPrice === null) {
-    buyChestTitleEl.textContent = chest.name;
-    buyChestMessageEl.textContent = "¿Comprar cofre básico?";
+  buyChestTitleEl.textContent = chest.name;
+  buyChestMessageEl.textContent = `Va a comprar el ${chest.name} ¿Cómo desea comprarlo?`;
 
-    const confirmGoldBtn = document.createElement("button");
-    confirmGoldBtn.type = "button";
-    confirmGoldBtn.className = "btn-buy-green";
-    confirmGoldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
-    confirmGoldBtn.onclick = () => executeChestPurchase(chest, "coins");
-    buyChestOptionsEl.appendChild(confirmGoldBtn);
-  } else {
-    buyChestTitleEl.textContent = chest.name;
-    buyChestMessageEl.textContent = `Va a comprar el ${chest.name} ¿Cómo desea comprarlo?`;
-
-    const order = preferredMethod === "caps" ? ["caps", "coins"] : ["coins", "caps"];
-    order.forEach(method => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn-buy-green";
-      const amount = method === "caps" ? chest.capsPrice : chest.goldPrice;
-      btn.appendChild(createPriceButtonContent(amount, method));
-      btn.onclick = () => executeChestPurchase(chest, method);
-      buyChestOptionsEl.appendChild(btn);
-    });
-  }
+  const order = preferredMethod === "caps" ? ["caps", "coins"] : ["coins", "caps"];
+  order.forEach(method => {
+    const amount = method === "caps" ? chest.capsPrice : chest.goldPrice;
+    if (amount === null || amount === undefined) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-buy-green";
+    btn.appendChild(createPriceButtonContent(amount, method));
+    btn.onclick = () => executeChestPurchase(chest, method);
+    buyChestOptionsEl.appendChild(btn);
+  });
 
   modalBuyChestEl.classList.remove("hidden");
 }
@@ -1104,8 +1215,9 @@ function renderVisualResourceReward(reward) {
   chestRewardDisplayEl.classList.remove("hidden");
 }
 
-function startChestOpeningScreen(chest) {
+function startChestOpeningScreen(chest, returnScreen = "shop") {
   clearChestOpenTimers();
+  returnScreenAfterChest = returnScreen;
   activeOpeningChest = chest;
   chestTapCount = 0;
   chestOpeningStageState = "tapping";
@@ -1143,11 +1255,14 @@ function startChestOpeningScreen(chest) {
   }, CHEST_IDLE_HINT_DELAY_MS);
 }
 
-function claimChestRewardAndReturnShop() {
+function claimChestRewardAndReturn() {
   clearChestOpenTimers();
+  const targetScreen = returnScreenAfterChest || "shop";
+  returnScreenAfterChest = "shop";
+
   if (!pendingChestReward) {
     activeOpeningChest = null;
-    showScreen("shop");
+    showScreen(targetScreen);
     return;
   }
 
@@ -1165,7 +1280,7 @@ function claimChestRewardAndReturnShop() {
   pendingChestReward = null;
   activeOpeningChest = null;
   chestOpeningStageState = "tapping";
-  showScreen("shop");
+  showScreen(targetScreen);
 }
 
 function handleChestOpeningTap(e) {
@@ -1173,7 +1288,7 @@ function handleChestOpeningTap(e) {
 
   if (chestOpeningStageState === "claim_resources" || chestOpeningStageState === "claim_card") {
     if (e && e.stopPropagation) e.stopPropagation();
-    claimChestRewardAndReturnShop();
+    claimChestRewardAndReturn();
     return;
   }
 
@@ -1219,7 +1334,7 @@ if (chestRewardDisplayEl) {
   chestRewardDisplayEl.addEventListener("click", e => {
     e.stopPropagation();
     if (chestOpeningStageState === "claim_resources") {
-      claimChestRewardAndReturnShop();
+      claimChestRewardAndReturn();
     }
   });
 }
@@ -1228,7 +1343,7 @@ if (chestCardClaimHitEl) {
   chestCardClaimHitEl.addEventListener("click", e => {
     e.stopPropagation();
     if (chestOpeningStageState === "claim_card") {
-      claimChestRewardAndReturnShop();
+      claimChestRewardAndReturn();
     }
   });
 }
@@ -1253,7 +1368,7 @@ function executeChestPurchase(chest, method) {
   modalBuyChestEl.classList.add("hidden");
   pendingBuyChest = null;
 
-  startChestOpeningScreen(chest);
+  startChestOpeningScreen(chest, "shop");
 }
 
 if (btnCancelBuyChestEl) {
@@ -1647,6 +1762,7 @@ function deleteAccountData() {
   localStorage.removeItem(getCurrenciesStorageKeyForSession(session));
   localStorage.removeItem(getChestsStorageKeyForSession(session));
   localStorage.removeItem(getCardsStorageKeyForSession(session));
+  localStorage.removeItem(getDailyChestsStorageKey(session));
   clearAuthSession();
 
   if (db && session && !session.guest && session.uid) {
@@ -2367,6 +2483,18 @@ function showScreen(name) {
   if (screens[name]) screens[name].classList.remove("hidden");
   syncCurrencyBarVisibility(name);
 
+  if (name === "home") {
+    renderDailySoloChestsWidget();
+    if (autoOpenBasicChestOnHome) {
+      autoOpenBasicChestOnHome = false;
+      const basicChest = CHEST_CATALOG.find(c => c.id === "basico");
+      if (basicChest) {
+        startChestOpeningScreen(basicChest, "home");
+        return;
+      }
+    }
+  }
+
   if (name === "onboarding") {
     syncAuthUI("login");
   }
@@ -2435,6 +2563,15 @@ function showResults() {
   document.getElementById("result-score").textContent = `Respuestas correctas: ${formatNum(correctCount)}/${formatNum(total)}`;
 
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
+
+  // Recompensa diaria: 1 cofre básico por partida individual completada (hasta 4/día)
+  const dailyState = loadDailyChestState();
+  if (dailyState.soloUnlocked < DAILY_SOLO_CHEST_LIMIT) {
+    saveDailyChestState({ ...dailyState, soloUnlocked: dailyState.soloUnlocked + 1 });
+    addChestToInventory("basico");
+    autoOpenBasicChestOnHome = true;
+  }
+
   showScreen("results");
   renderMatchRewardsBox(rewards.gold, rewards.caps);
 }
