@@ -4,7 +4,7 @@ const firebaseConfig = {
   authDomain: "freestyle-king-aacf0.firebaseapp.com",
   databaseURL: "https://freestyle-king-aacf0-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "freestyle-king-aacf0",
-  storageBucket: "freestyle-king-aacf0.firebasestorage.app",
+  storageBucket: "freestyle-king-aacf0.firebasebasestorage.app",
   messagingSenderId: "937858653793",
   appId: "1:937858653793:web:27717a83fead246f539420"
 };
@@ -55,7 +55,7 @@ let rematchInProgress = false;
 let suddenDeathBannerTimeout = null;
 let shownSuddenDeathCycle = null;
 
-// Suscripciones sociales en RTDB
+// Suscripciones sociales y de sincronización en RTDB
 let socialUid = null;
 let friendsRef = null;
 let friendsListener = null;
@@ -65,6 +65,10 @@ let duelChallengesRef = null;
 let duelChallengesListener = null;
 let currenciesRef = null;
 let currenciesListener = null;
+let statsRef = null;
+let statsListener = null;
+let dailyChestsRef = null;
+let dailyChestsListener = null;
 let friendsCache = {};
 let friendRequestsCache = {};
 let duelChallengesCache = {};
@@ -98,6 +102,7 @@ let pendingExitAction = null;
 // Cofres diarios (0:00 local)
 let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
+let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false };
 
 function applyImageWithFallback(imgEl, candidates) {
   if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
@@ -127,33 +132,51 @@ function getDailyChestsStorageKey(session = loadAuthSession()) {
   return `${DAILY_CHESTS_STORAGE_KEY}_guest`;
 }
 
+function normalizeDailyChestState(parsed, today = getLocalDayKey()) {
+  if (!parsed || parsed.date !== today) {
+    return { date: today, soloUnlocked: 0, shopFreeClaimed: false };
+  }
+  return {
+    date: today,
+    soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(parsed.soloUnlocked) || 0)),
+    shopFreeClaimed: Boolean(parsed.shopFreeClaimed),
+  };
+}
+
+function mergeDailyChestStates(a, b, today = getLocalDayKey()) {
+  const na = normalizeDailyChestState(a, today);
+  const nb = normalizeDailyChestState(b, today);
+  return {
+    date: today,
+    soloUnlocked: Math.max(na.soloUnlocked, nb.soloUnlocked),
+    shopFreeClaimed: na.shopFreeClaimed || nb.shopFreeClaimed,
+  };
+}
+
 function loadDailyChestState(session = loadAuthSession()) {
   const today = getLocalDayKey();
   const fallback = { date: today, soloUnlocked: 0, shopFreeClaimed: false };
   try {
     const raw = localStorage.getItem(getDailyChestsStorageKey(session));
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    if (!parsed || parsed.date !== today) return fallback;
-    return {
-      date: today,
-      soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(parsed.soloUnlocked) || 0)),
-      shopFreeClaimed: Boolean(parsed.shopFreeClaimed),
-    };
+    const localState = raw ? normalizeDailyChestState(JSON.parse(raw), today) : fallback;
+    if (session && !session.guest && session.uid && dailyChestsCache.date === today) {
+      return mergeDailyChestStates(localState, dailyChestsCache, today);
+    }
+    return localState;
   } catch {
     return fallback;
   }
 }
 
-function saveDailyChestState(state, session = loadAuthSession()) {
-  const normalized = {
-    date: getLocalDayKey(),
-    soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(state?.soloUnlocked) || 0)),
-    shopFreeClaimed: Boolean(state?.shopFreeClaimed),
-  };
+function saveDailyChestState(state, session = loadAuthSession(), syncCloud = true) {
+  const normalized = normalizeDailyChestState(state, getLocalDayKey());
+  dailyChestsCache = normalized;
   try {
     localStorage.setItem(getDailyChestsStorageKey(session), JSON.stringify(normalized));
   } catch {}
+  if (syncCloud && db && session && !session.guest && session.uid) {
+    db.ref(`users/${session.uid}/dailyChests`).set(normalized).catch(() => {});
+  }
   return normalized;
 }
 
@@ -1012,10 +1035,29 @@ function createChestInfoPopover(chest) {
   return box;
 }
 
-function claimDailyShopFreeBasicChest(chest) {
-  const dailyState = loadDailyChestState();
-  if (dailyState.shopFreeClaimed) return;
-  saveDailyChestState({ ...dailyState, shopFreeClaimed: true });
+async function claimDailyShopFreeBasicChest(chest) {
+  const session = loadAuthSession();
+  const today = getLocalDayKey();
+  const currentLocal = loadDailyChestState(session);
+  if (currentLocal.shopFreeClaimed) return;
+
+  if (db && session && !session.guest && session.uid) {
+    const ref = db.ref(`users/${session.uid}/dailyChests`);
+    let claimed = false;
+    await ref.transaction(curr => {
+      const base = normalizeDailyChestState(curr, today);
+      if (base.shopFreeClaimed) return base;
+      claimed = true;
+      return { ...base, shopFreeClaimed: true };
+    });
+    if (!claimed) {
+      saveDailyChestState({ ...currentLocal, shopFreeClaimed: true }, session, false);
+      renderShop();
+      return;
+    }
+  }
+
+  saveDailyChestState({ ...currentLocal, shopFreeClaimed: true }, session, false);
   addChestToInventory(chest.id);
   startChestOpeningScreen(chest, "shop");
 }
@@ -1592,6 +1634,42 @@ function normalizeStats(parsed) {
   return base;
 }
 
+function mergeStats(a, b) {
+  const na = normalizeStats(a);
+  const nb = normalizeStats(b);
+  const merged = createEmptyStats();
+
+  merged.total = Math.max(na.total, nb.total);
+  merged.correct = Math.max(na.correct, nb.correct);
+  merged.solo.total = Math.max(na.solo.total, nb.solo.total);
+  merged.solo.correct = Math.max(na.solo.correct, nb.solo.correct);
+  merged.duel.played = Math.max(na.duel.played, nb.duel.played);
+  merged.duel.wins = Math.max(na.duel.wins, nb.duel.wins);
+
+  Object.keys(DUEL_MODE_LABELS).forEach(k => {
+    merged.duel.byMode[k] = {
+      played: Math.max(na.duel.byMode[k].played, nb.duel.byMode[k].played),
+      wins: Math.max(na.duel.byMode[k].wins, nb.duel.byMode[k].wins),
+    };
+  });
+
+  Object.keys(DIFFICULTY_LABELS).forEach(k => {
+    merged.byDifficulty[k] = {
+      total: Math.max(na.byDifficulty[k].total, nb.byDifficulty[k].total),
+      correct: Math.max(na.byDifficulty[k].correct, nb.byDifficulty[k].correct),
+    };
+  });
+
+  Object.keys(CATEGORY_LABELS).forEach(k => {
+    merged.byCategory[k] = {
+      total: Math.max(na.byCategory[k].total, nb.byCategory[k].total),
+      correct: Math.max(na.byCategory[k].correct, nb.byCategory[k].correct),
+    };
+  });
+
+  return merged;
+}
+
 function loadStats(session = loadAuthSession()) {
   try {
     const key = getStatsStorageKeyForSession(session);
@@ -1610,9 +1688,10 @@ function syncStatsToCloudIfRegistered(stats, session = loadAuthSession()) {
 
 function saveStats(stats) {
   const session = loadAuthSession();
+  const normalized = normalizeStats(stats);
   const key = getStatsStorageKeyForSession(session);
-  localStorage.setItem(key, JSON.stringify(stats));
-  syncStatsToCloudIfRegistered(stats, session);
+  localStorage.setItem(key, JSON.stringify(normalized));
+  syncStatsToCloudIfRegistered(normalized, session);
 }
 
 function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
@@ -1868,12 +1947,14 @@ function updateUsernameUI() {
 
 window.addEventListener("resize", fitHomeUsernameFontSize);
 
-// --- Sistema social ---
+// --- Sistema social y sincronización ---
 function cleanupSocialSubscriptions() {
   if (friendsRef && friendsListener) friendsRef.off("value", friendsListener);
   if (friendRequestsRef && friendRequestsListener) friendRequestsRef.off("value", friendRequestsListener);
   if (duelChallengesRef && duelChallengesListener) duelChallengesRef.off("value", duelChallengesListener);
   if (currenciesRef && currenciesListener) currenciesRef.off("value", currenciesListener);
+  if (statsRef && statsListener) statsRef.off("value", statsListener);
+  if (dailyChestsRef && dailyChestsListener) dailyChestsRef.off("value", dailyChestsListener);
   friendsRef = null;
   friendsListener = null;
   friendRequestsRef = null;
@@ -1882,10 +1963,15 @@ function cleanupSocialSubscriptions() {
   duelChallengesListener = null;
   currenciesRef = null;
   currenciesListener = null;
+  statsRef = null;
+  statsListener = null;
+  dailyChestsRef = null;
+  dailyChestsListener = null;
   socialUid = null;
   friendsCache = {};
   friendRequestsCache = {};
   duelChallengesCache = {};
+  dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false };
   openFriendMenuUid = null;
   openFriendFlashMenuUid = null;
   renderDropdownRequests();
@@ -1925,6 +2011,45 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     }
   };
   currenciesRef.on("value", currenciesListener);
+
+  statsRef = db.ref(`users/${socialUid}/stats`);
+  statsListener = snap => {
+    const cloudStats = snap.val();
+    const localStats = loadStats(session);
+    const merged = cloudStats ? mergeStats(localStats, cloudStats) : localStats;
+    try {
+      localStorage.setItem(getStatsStorageKeyForSession(session), JSON.stringify(merged));
+    } catch {}
+    if (!cloudStats || JSON.stringify(cloudStats) !== JSON.stringify(merged)) {
+      db.ref(`users/${socialUid}/stats`).set(merged).catch(() => {});
+    }
+    if (screens.stats && !screens.stats.classList.contains("hidden")) {
+      renderStats();
+    }
+  };
+  statsRef.on("value", statsListener);
+
+  dailyChestsRef = db.ref(`users/${socialUid}/dailyChests`);
+  dailyChestsListener = snap => {
+    const today = getLocalDayKey();
+    const cloudVal = snap.val();
+    const localVal = loadDailyChestState(session);
+    const merged = cloudVal ? normalizeDailyChestState(cloudVal, today) : localVal;
+    dailyChestsCache = merged;
+    try {
+      localStorage.setItem(getDailyChestsStorageKey(session), JSON.stringify(merged));
+    } catch {}
+    if (!cloudVal || cloudVal.date !== today) {
+      db.ref(`users/${socialUid}/dailyChests`).set(merged).catch(() => {});
+    }
+    if (screens.home && !screens.home.classList.contains("hidden")) {
+      renderDailySoloChestsWidget();
+    }
+    if (screens.shop && !screens.shop.classList.contains("hidden")) {
+      renderShop();
+    }
+  };
+  dailyChestsRef.on("value", dailyChestsListener);
 
   friendsRef = db.ref(`users/${socialUid}/friends`);
   friendsListener = snap => {
@@ -2599,7 +2724,7 @@ function getResultMessage(percent) {
   return "Vaya...";
 }
 
-function showResults() {
+async function showResults() {
   const total = sessionQuestions.length;
   const percent = total > 0 ? (correctCount / total) * 100 : 0;
 
@@ -2612,10 +2737,32 @@ function showResults() {
 
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
 
-  // Recompensa diaria: 1 cofre básico por partida individual completada (hasta 4/día)
-  const dailyState = loadDailyChestState();
-  if (dailyState.soloUnlocked < DAILY_SOLO_CHEST_LIMIT) {
-    saveDailyChestState({ ...dailyState, soloUnlocked: dailyState.soloUnlocked + 1 });
+  // Recompensa diaria sincronizada: 1 cofre básico por partida individual completada (hasta 4/día)
+  const session = loadAuthSession();
+  const today = getLocalDayKey();
+  const currentLocal = loadDailyChestState(session);
+  let unlockedNow = false;
+
+  if (db && session && !session.guest && session.uid) {
+    const ref = db.ref(`users/${session.uid}/dailyChests`);
+    let finalState = currentLocal;
+    await ref.transaction(curr => {
+      const base = normalizeDailyChestState(curr, today);
+      if (base.soloUnlocked < DAILY_SOLO_CHEST_LIMIT) {
+        unlockedNow = true;
+        finalState = { ...base, soloUnlocked: base.soloUnlocked + 1 };
+        return finalState;
+      }
+      finalState = base;
+      return base;
+    });
+    saveDailyChestState(finalState, session, false);
+  } else if (currentLocal.soloUnlocked < DAILY_SOLO_CHEST_LIMIT) {
+    unlockedNow = true;
+    saveDailyChestState({ ...currentLocal, soloUnlocked: currentLocal.soloUnlocked + 1 }, session, false);
+  }
+
+  if (unlockedNow) {
     addChestToInventory("basico");
     autoOpenBasicChestOnHome = true;
   }
@@ -2804,8 +2951,19 @@ btnAuthSubmit.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, displayUsername);
 
-    const cloudStats = userData.stats ? normalizeStats(userData.stats) : createEmptyStats();
-    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(cloudStats));
+    const localStats = loadStats(userSession);
+    const mergedStats = userData.stats ? mergeStats(localStats, userData.stats) : localStats;
+    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(mergedStats));
+    db.ref(`users/${account.uid}/stats`).set(mergedStats).catch(() => {});
+
+    const today = getLocalDayKey();
+    const localDaily = loadDailyChestState(userSession);
+    const mergedDaily = userData.dailyChests
+      ? mergeDailyChestStates(localDaily, userData.dailyChests, today)
+      : localDaily;
+    dailyChestsCache = mergedDaily;
+    localStorage.setItem(getDailyChestsStorageKey(userSession), JSON.stringify(mergedDaily));
+    db.ref(`users/${account.uid}/dailyChests`).set(mergedDaily).catch(() => {});
 
     if (userData.currencies && typeof userData.currencies === "object") {
       currenciesCache = {
@@ -2864,6 +3022,7 @@ btnRegisterConfirm.onclick = async () => {
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
     const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
+    const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false };
 
     await accRef.set({
       uid,
@@ -2877,6 +3036,7 @@ btnRegisterConfirm.onclick = async () => {
       username,
       createdAt: Date.now(),
       stats: freshStats,
+      dailyChests: freshDaily,
       currencies: freshCurrencies,
       chests: {},
       cards: [],
@@ -2887,10 +3047,12 @@ btnRegisterConfirm.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
+    localStorage.setItem(getDailyChestsStorageKey(userSession), JSON.stringify(freshDaily));
     localStorage.setItem(getCurrenciesStorageKeyForSession(userSession), JSON.stringify(freshCurrencies));
     try {
       localStorage.setItem(getSeedFlagKey(userSession), "1");
     } catch {}
+    dailyChestsCache = freshDaily;
     currenciesCache = freshCurrencies;
     chestsCache = {};
     cardsCache = [];
