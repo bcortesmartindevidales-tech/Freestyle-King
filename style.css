@@ -139,22 +139,28 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 6px;
+  height: 98px;
+  box-sizing: border-box;
+  overflow: hidden;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
 }
 
 .daily-solo-chests-icons {
+  width: 100%;
+  height: 54px;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-height: 44px;
+  gap: 6px;
+  overflow: hidden;
 }
 
 .daily-solo-chest-img {
-  width: 52px;
-  height: 42px;
+  width: 68px;
+  height: 54px;
+  flex: 0 0 68px;
   object-fit: contain;
   display: block;
 }
@@ -165,6 +171,7 @@ body {
   font-weight: 700;
   color: #374151;
   text-align: center;
+  white-space: nowrap;
 }
 
 /* Cajas para elementos que antes flotaban */
@@ -309,6 +316,8 @@ fieldset legend {
 
 .profile-menu-wrapper {
   position: relative;
+  flex: 0 0 148px;
+  width: 148px;
 }
 
 /* Fuente original reservada únicamente para nombres de usuario */
@@ -327,12 +336,20 @@ fieldset legend {
 .username-badge {
   font-weight: 700;
   font-size: 15px;
-  text-align: right;
-  word-break: break-word;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
 }
 
 .username-btn {
-  padding: 9px 12px;
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .profile-dropdown {

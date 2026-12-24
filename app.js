@@ -10,10 +10,10 @@ const firebaseConfig = {
 };
 
 let db = null;
-if (window.firebase && firebase.apps && firebase.apps.length === 0) {
+if (window.firebase && window.firebase.apps && window.firebase.apps.length === 0) {
   firebase.initializeApp(firebaseConfig);
   db = firebase.database();
-} else if (window.firebase && firebase.apps && firebase.apps.length > 0) {
+} else if (window.firebase && window.firebase.apps && window.firebase.apps.length > 0) {
   db = firebase.database();
 }
 
@@ -78,6 +78,7 @@ const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
 const CARDS_STORAGE_KEY = "freestyle_king_cards_v1";
 const DAILY_CHESTS_STORAGE_KEY = "freestyle_king_daily_chests_v1";
 const DAILY_SOLO_CHEST_LIMIT = 4;
+const BASIC_CHEST_IMAGE_CANDIDATES = ["cofrbasico.png", "cofrebas.png"];
 const TEST_GOLD_SEED_AMOUNT = 5000000;
 const TEST_GOLD_SEED_FLAG_PREFIX = "freestyle_king_test_gold_5m_v1_";
 
@@ -97,6 +98,20 @@ let pendingExitAction = null;
 // Cofres diarios (0:00 local)
 let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
+
+function applyImageWithFallback(imgEl, candidates) {
+  if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
+  let idx = 0;
+  imgEl.src = candidates[0];
+  imgEl.onerror = () => {
+    idx += 1;
+    if (idx < candidates.length) {
+      imgEl.src = candidates[idx];
+    } else {
+      imgEl.onerror = null;
+    }
+  };
+}
 
 function getLocalDayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -152,7 +167,14 @@ function renderDailySoloChestsWidget() {
   const settingsBtn = document.getElementById("btn-go-settings");
   if (!homeScreen || !settingsBtn) return;
 
+  const remaining = getRemainingDailySoloChests();
   let widget = document.getElementById("daily-solo-chests-widget");
+
+  if (remaining <= 0) {
+    if (widget) widget.classList.add("hidden");
+    return;
+  }
+
   if (!widget) {
     widget = document.createElement("div");
     widget.id = "daily-solo-chests-widget";
@@ -180,12 +202,11 @@ function renderDailySoloChestsWidget() {
   if (!iconsRow) return;
   iconsRow.innerHTML = "";
 
-  const remaining = getRemainingDailySoloChests();
   for (let i = 0; i < remaining; i++) {
     const img = document.createElement("img");
-    img.src = "cofrbasico.png";
     img.alt = "Cofre básico diario";
     img.className = "daily-solo-chest-img";
+    applyImageWithFallback(img, BASIC_CHEST_IMAGE_CANDIDATES);
     iconsRow.appendChild(img);
   }
 
@@ -407,7 +428,7 @@ function openExitConfirmModal(onConfirm) {
 const CHEST_CATALOG = [
   {
     id: "basico",
-    name: "Cofre básico",
+    name: "Recompensa diaria",
     image: "cofrbasico.png",
     bgImage: "fondo_cofre_basico.jpeg",
     freeDaily: true,
@@ -1015,9 +1036,13 @@ function renderShop() {
     imgWrap.className = "chest-image-wrap";
 
     const img = document.createElement("img");
-    img.src = chest.image;
     img.alt = chest.name;
     img.className = "chest-image";
+    if (chest.id === "basico") {
+      applyImageWithFallback(img, BASIC_CHEST_IMAGE_CANDIDATES);
+    } else {
+      img.src = chest.image;
+    }
 
     const infoBtn = document.createElement("button");
     infoBtn.type = "button";
@@ -1048,7 +1073,7 @@ function renderShop() {
       freeBtn.type = "button";
       freeBtn.className = `btn-buy-green btn-claim-free ${dailyState.shopFreeClaimed ? "is-claimed" : ""}`;
       freeBtn.disabled = dailyState.shopFreeClaimed;
-      freeBtn.textContent = dailyState.shopFreeClaimed ? "Reclamado" : "Gratis (1/día)";
+      freeBtn.textContent = dailyState.shopFreeClaimed ? "Reclamado" : "Reclamar";
       freeBtn.onclick = () => claimDailyShopFreeBasicChest(chest);
       buttonsWrap.appendChild(freeBtn);
     } else {
@@ -1228,7 +1253,11 @@ function startChestOpeningScreen(chest, returnScreen = "shop") {
   chestOpeningSceneEl.classList.remove("is-opened", "is-card-only");
 
   if (chestOpeningBgEl) chestOpeningBgEl.src = chest.bgImage || "fondo_cofre_basico.jpeg";
-  chestOpeningImgEl.src = chest.image;
+  if (chest.id === "basico") {
+    applyImageWithFallback(chestOpeningImgEl, BASIC_CHEST_IMAGE_CANDIDATES);
+  } else {
+    chestOpeningImgEl.src = chest.image;
+  }
   chestOpeningImgEl.alt = chest.name;
   chestOpeningImgEl.style.animation = "";
   chestOpeningParticlesEl.innerHTML = "";
@@ -1807,6 +1836,21 @@ function getPendingIncomingChallenges() {
   );
 }
 
+function fitHomeUsernameFontSize() {
+  if (!homeUsernameEl) return;
+  const maxSize = 15;
+  const minSize = 9;
+  homeUsernameEl.style.fontSize = `${maxSize}px`;
+
+  if (homeUsernameEl.clientWidth <= 0) return;
+
+  let current = maxSize;
+  while (current > minSize && homeUsernameEl.scrollWidth > homeUsernameEl.clientWidth) {
+    current -= 0.5;
+    homeUsernameEl.style.fontSize = `${current}px`;
+  }
+}
+
 function updateUsernameUI() {
   const session = loadAuthSession();
   const name = getSavedUsername();
@@ -1819,7 +1863,10 @@ function updateUsernameUI() {
     getPendingIncomingChallenges().length;
   const label = session?.guest ? `${name} (Invitado)` : name;
   homeUsernameEl.textContent = pendingCount > 0 ? `${label} · ${formatNum(pendingCount)}` : label;
+  requestAnimationFrame(fitHomeUsernameFontSize);
 }
+
+window.addEventListener("resize", fitHomeUsernameFontSize);
 
 // --- Sistema social ---
 function cleanupSocialSubscriptions() {
@@ -2484,6 +2531,7 @@ function showScreen(name) {
   syncCurrencyBarVisibility(name);
 
   if (name === "home") {
+    updateUsernameUI();
     renderDailySoloChestsWidget();
     if (autoOpenBasicChestOnHome) {
       autoOpenBasicChestOnHome = false;
