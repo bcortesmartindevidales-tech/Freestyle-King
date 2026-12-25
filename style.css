@@ -309,15 +309,15 @@ fieldset legend {
 /* Cabecera de la pantalla principal + desplegable de perfil */
 .home-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
 }
 
 .profile-menu-wrapper {
   position: relative;
-  flex: 0 0 148px;
-  width: 148px;
+  flex: 0 0 auto;
+  width: 156px;
 }
 
 /* Fuente original reservada únicamente para nombres de usuario */
@@ -1459,4 +1459,251 @@ button:disabled {
   height: 24px;
   object-fit: contain;
   flex-shrink: 0;
+}
+
+/* ===== RAPPER PASS ===== */
+#screen-home {
+  gap: 9px;
+}
+
+#screen-home > button:not(.username-btn) {
+  padding: 10px 14px;
+  font-size: 15px;
+}
+
+.header-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.rapper-pass-btn {
+  position: relative;
+  display: block;
+  width: 215px;
+  max-width: 58vw;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.rapper-pass-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: none;
+}
+
+.pass-frame {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pass-overlay {
+  position: absolute;
+  left: 34%;
+  top: 53%;
+  transform: translateY(-50%);
+  width: 34%;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.pass-level {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1;
+  color: #ffffff;
+  -webkit-text-stroke: 1px #111827;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
+  text-align: left;
+}
+
+.pass-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(25, 14, 4, 0.65);
+  border: 1px solid rgba(17, 24, 39, 0.65);
+  overflow: hidden;
+}
+
+.pass-progress-track--lg {
+  height: 10px;
+}
+
+.pass-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #facc15 0%, #f97316 100%);
+  transition: width 240ms ease-out;
+}
+
+.pass-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+  z-index: 3;
+}
+
+/* Pantalla de 50 niveles */
+.pass-screen-header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.pass-screen-header button {
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.pass-screen-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pass-modal-level {
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.pass-levels-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+/* Dos columnas: izquierda (índice + estado), derecha (recompensa) */
+.pass-level-row {
+  display: grid;
+  grid-template-columns: 1fr 122px;
+  align-items: center;
+  gap: 10px;
+  background: #ffffff;
+  border: 2px solid var(--box-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  min-height: 60px;
+  box-sizing: border-box;
+}
+
+.pass-level-row.is-claimable {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.pass-level-row.is-current {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.pass-level-row.is-claimed {
+  opacity: 0.78;
+}
+
+.pass-col-left {
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.pass-level-num {
+  font-weight: 900;
+  font-size: 16px;
+  text-align: left;
+  color: #111827;
+}
+
+.pass-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: #374151;
+}
+
+.pass-claimed-text {
+  color: #15803d;
+  font-weight: 900;
+  font-size: 13px;
+}
+
+.pass-lock-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.pass-claim-btn {
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+  border: 2px solid #14532d;
+  border-radius: 10px;
+  box-shadow: 0 2px 0 #14532d;
+}
+
+.pass-col-right {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  border-left: 1px solid #e5e7eb;
+  padding-left: 8px;
+}
+
+.pass-reward-chest-img {
+  width: 44px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+.pass-reward-currency {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #111827;
+}
+
+.pass-reward-currency-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
 }

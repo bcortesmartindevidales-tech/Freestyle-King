@@ -80,14 +80,27 @@
 
       <section id="screen-home" class="screen hidden">
         <div class="home-header">
-          <h1 class="title-box">Freestyle King</h1>
-          <div class="profile-menu-wrapper">
-            <button id="home-username" class="username-badge username-btn" type="button" aria-expanded="false"></button>
-            <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
-              <button id="btn-menu-profile" class="dropdown-item" type="button" role="menuitem">Perfil</button>
-              <button id="btn-menu-friends" class="dropdown-item" type="button" role="menuitem">Amigos</button>
-              <div id="dropdown-requests-container" class="dropdown-requests"></div>
+          <h1 class="title-box">Freestyle<br>King</h1>
+          <div class="header-right">
+            <div class="profile-menu-wrapper">
+              <button id="home-username" class="username-badge username-btn" type="button" aria-expanded="false"></button>
+              <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
+                <button id="btn-menu-profile" class="dropdown-item" type="button" role="menuitem">Perfil</button>
+                <button id="btn-menu-friends" class="dropdown-item" type="button" role="menuitem">Amigos</button>
+                <div id="dropdown-requests-container" class="dropdown-requests"></div>
+              </div>
             </div>
+
+            <button id="btn-go-rapper-pass" type="button" class="rapper-pass-btn" aria-label="Abrir Rapper Pass">
+              <span id="pass-claim-badge" class="pass-badge hidden">0</span>
+              <img src="rapper-pass-base.png" alt="" class="pass-frame" />
+              <div class="pass-overlay">
+                <span id="pass-level-text" class="pass-level">0/50</span>
+                <div class="pass-progress-track">
+                  <div id="pass-progress-fill" class="pass-progress-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+            </button>
           </div>
         </div>
         <button id="btn-go-setup">Partida</button>
@@ -97,6 +110,22 @@
         <button id="btn-go-shop" type="button">Tienda</button>
         <button id="btn-go-settings" type="button">Configuración</button>
         <p id="home-notice" class="notice-text hidden"></p>
+      </section>
+
+      <!-- Pantalla Rapper Pass (50 niveles) -->
+      <section id="screen-rapper-pass" class="screen hidden">
+        <div class="pass-screen-header hud-box">
+          <button id="btn-pass-back" class="btn-onest" type="button">Atrás</button>
+          <div class="pass-screen-summary">
+            <span id="pass-modal-level" class="pass-modal-level">0/50</span>
+            <div class="pass-progress-track pass-progress-track--lg">
+              <div id="pass-modal-fill" class="pass-progress-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <button id="btn-pass-claim-all" class="btn-onest" type="button" disabled>Reclamar todo</button>
+        </div>
+
+        <div id="pass-levels-list" class="pass-levels-list" role="list"></div>
       </section>
 
       <!-- Pantalla Tienda -->
@@ -419,3 +448,4 @@
   <script src="app.js"></script>
 </body>
 </html>
+```[cite: 24]

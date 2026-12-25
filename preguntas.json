@@ -1073,7 +1073,7 @@
     "id": 102,
     "category": "curiosidades",
     "difficulty": "facil",
-    "question": "¿Qué hace Gazir en los vídeos con los que le suelen atacar en las batallas?",
+    "question": "¿Qué hace Gazir en esos famosos vídeos de YouTube, con los que le suelen atacar en las batallas?",
     "options": [
       "Enfadarse con sus rivales mientras rapea",
       "Repetir rimas",
@@ -1442,6 +1442,150 @@
     ],
     "answer": 3
   },{
+    "id": 304,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2019, celebrada en España?",
+    "options": [
+      "Valles-T",
+      "Bnet",
+      "Wos",
+      "Chuty"
+    ],
+    "answer": 1
+  },{
+    "id": 305,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2017, celebrada en México?",
+    "options": [
+      "Aczino",
+      "Rapder",
+      "Wos",
+      "Arkano"
+    ],
+    "answer": 0
+  },{
+    "id": 305,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién fue el primer bicampeón de RB Inter de la historia?",
+    "options": [
+      "Chuty",
+      "Skone",
+      "Aczino",
+      "Gazir"
+    ],
+    "answer": 2
+  },{
+    "id": 306,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién fue el primer bicampeón de FMS Inter de la historia?",
+    "options": [
+      "Chuty",
+      "Aczino",
+      "Gazir",
+      "Larrix"
+    ],
+    "answer": 1
+  },{
+    "id": 307,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2022, celebrada en México?",
+    "options": [
+      "Rapder",
+      "Gazir",
+      "Aczino",
+      "Larrix"
+    ],
+    "answer": 2
+  },{
+    "id": 308,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2020, conocida como la Red Bull del croma?",
+    "options": [
+      "Rapder",
+      "Skone",
+      "Tata",
+      "Bnet"
+    ],
+    "answer": 0
+  },{
+    "id": 309,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién es, a día de hoy, el único campeón de RB Inter que no es español, mexicano o argentino?",
+    "options": [
+      "Wos",
+      "Valles-T",
+      "El Menor",
+      "Teorema"
+    ],
+    "answer": 2
+  },{
+    "id": 310,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2021, celebrada en Chile?",
+    "options": [
+      "El Menor",
+      "Teorema",
+      "Arkano",
+      "Aczino"
+    ],
+    "answer": 3
+  },{
+    "id": 311,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Inter 2023, celebrada en Colombia?",
+    "options": [
+      "Aczino",
+      "Valles-T",
+      "Chuty",
+      "Gazir"
+    ],
+    "answer": 2
+  },{
+    "id": 312,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la primera FMS Inter, celebrada en 2019-20 en Perú?",
+    "options": [
+      "Gazir",
+      "Mecha",
+      "Chuty",
+      "Aczino"
+    ],
+    "answer": 3
+  },{
+    "id": 313,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la primera FMS de la historia, la FMS España 2017?",
+    "options": [
+      "Gazir",
+      "Skone",
+      "Arkano",
+      "Chuty"
+    ],
+    "answer": 3
+  },{
+    "id": 314,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Cuál de estos freestylers no ha sido subcampeón de RB Inter alguna vez?",
+    "options": [
+      "Valles-T",
+      "Trueno",
+      "Skone",
+      "Wos"
+    ],
+    "answer": 1
+  },{
     "id": 341,
     "category": "campeon_subcampeon",
     "difficulty": "medio",
@@ -1680,7 +1824,7 @@
       "Azuky",
       "Sara Socas"
     ],
-    "answer": 0
+    "answer": 2
   },{
     "id": 603,
     "category": "curiosidades",
