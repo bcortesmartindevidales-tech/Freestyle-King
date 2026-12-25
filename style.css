@@ -311,13 +311,16 @@ fieldset legend {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .profile-menu-wrapper {
   position: relative;
   flex: 0 0 auto;
-  width: 156px;
+  width: 100%;
+  max-width: 164px;
 }
 
 /* Fuente original reservada únicamente para nombres de usuario */
@@ -339,12 +342,12 @@ fieldset legend {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: clip;
+  text-overflow: ellipsis;
 }
 
 .username-btn {
   width: 100%;
-  height: 44px;
+  height: 42px;
   padding: 0 10px;
   box-sizing: border-box;
   display: flex;
@@ -645,17 +648,33 @@ fieldset legend {
   box-sizing: border-box;
 }
 
-/* Cofre más arriba y con mayor presencia */
+/* Cofre bajado y alineado con el círculo y el foco de los fondos */
 .chest-open-stage {
   position: absolute;
   left: 50%;
-  top: 58%;
+  top: 63.5%;
   transform: translate(-50%, -50%);
   width: 300px;
   height: 260px;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* Micro-ajustes por cofre para clavar el pedestal de cada fondo */
+.chest-opening-scene[data-chest="basico"] .chest-open-stage {
+  top: 64.5%;
+}
+
+.chest-opening-scene[data-chest="dorado"] .chest-open-stage {
+  top: 64%;
+}
+
+.chest-opening-scene[data-chest="esmeralda"] .chest-open-stage,
+.chest-opening-scene[data-chest="platino"] .chest-open-stage,
+.chest-opening-scene[data-chest="rubi"] .chest-open-stage,
+.chest-opening-scene[data-chest="diamante"] .chest-open-stage {
+  top: 63%;
 }
 
 .chest-idle-hint {
@@ -1477,17 +1496,23 @@ button:disabled {
   align-items: flex-end;
   gap: 6px;
   flex: 0 0 auto;
+  width: 164px;
+  max-width: 48vw;
+  box-sizing: border-box;
 }
 
+/* Botón Rapper Pass más compacto y alineado a la derecha con el perfil */
 .rapper-pass-btn {
   position: relative;
   display: block;
-  width: 215px;
-  max-width: 58vw;
+  width: 100%;
+  max-width: 164px;
   padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
+  box-sizing: border-box;
+  overflow: visible;
 }
 
 .rapper-pass-btn:hover:not(:disabled) {
@@ -1501,40 +1526,45 @@ button:disabled {
   height: auto;
 }
 
+/* Overlay centrado/ajustado dentro del botón para 1/50 y barra */
 .pass-overlay {
   position: absolute;
-  left: 34%;
-  top: 53%;
+  left: 33%;
+  top: 54%;
   transform: translateY(-50%);
   width: 34%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 3px;
   pointer-events: none;
 }
 
 .pass-level {
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 900;
   line-height: 1;
   color: #ffffff;
-  -webkit-text-stroke: 1px #111827;
+  -webkit-text-stroke: 0.8px #111827;
   paint-order: stroke fill;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.75);
-  text-align: left;
+  text-align: center;
+  width: 100%;
 }
 
 .pass-progress-track {
-  width: 100%;
-  height: 8px;
+  width: 84%;
+  height: 6px;
   border-radius: 999px;
   background: rgba(25, 14, 4, 0.65);
   border: 1px solid rgba(17, 24, 39, 0.65);
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .pass-progress-track--lg {
+  width: 100%;
   height: 10px;
 }
 
@@ -1545,24 +1575,26 @@ button:disabled {
   transition: width 240ms ease-out;
 }
 
+/* Badge visible dentro del marco sin salirse por la derecha */
 .pass-badge {
   position: absolute;
   top: -5px;
-  right: -5px;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
+  right: 2px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
   border-radius: 999px;
   background: #dc2626;
   color: #ffffff;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 900;
   display: grid;
   place-items: center;
   border: 2px solid #ffffff;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
   z-index: 3;
+  box-sizing: border-box;
 }
 
 /* Pantalla de 50 niveles */
@@ -1593,23 +1625,23 @@ button:disabled {
 .pass-levels-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   max-height: calc(100dvh - 110px);
   overflow-y: auto;
   padding-right: 2px;
 }
 
-/* Dos columnas: izquierda (índice + estado), derecha (recompensa) */
+/* Dos columnas: izquierda (índice + estado), derecha (recompensa más grande) */
 .pass-level-row {
   display: grid;
-  grid-template-columns: 1fr 122px;
+  grid-template-columns: 1fr 142px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   background: #ffffff;
   border: 2px solid var(--box-border);
   border-radius: 12px;
-  padding: 10px 12px;
-  min-height: 60px;
+  padding: 12px 14px;
+  min-height: 92px;
   box-sizing: border-box;
 }
 
@@ -1680,14 +1712,14 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 40px;
+  min-height: 64px;
   border-left: 1px solid #e5e7eb;
-  padding-left: 8px;
+  padding-left: 10px;
 }
 
 .pass-reward-chest-img {
-  width: 44px;
-  height: 40px;
+  width: 82px;
+  height: 68px;
   object-fit: contain;
   display: block;
 }
@@ -1702,8 +1734,8 @@ button:disabled {
 }
 
 .pass-reward-currency-icon {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   display: block;
 }

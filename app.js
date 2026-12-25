@@ -69,6 +69,8 @@ let statsRef = null;
 let statsListener = null;
 let dailyChestsRef = null;
 let dailyChestsListener = null;
+let rapperPassRef = null;
+let rapperPassListener = null;
 let friendsCache = {};
 let friendRequestsCache = {};
 let duelChallengesCache = {};
@@ -1988,6 +1990,7 @@ function deleteAccountData() {
   localStorage.removeItem(getChestsStorageKeyForSession(session));
   localStorage.removeItem(getCardsStorageKeyForSession(session));
   localStorage.removeItem(getDailyChestsStorageKey(session));
+  localStorage.removeItem(getPassStorageKey(session));
   clearAuthSession();
 
   if (db && session && !session.guest && session.uid) {
@@ -1996,6 +1999,7 @@ function deleteAccountData() {
     if (key) db.ref(`accounts/${key}`).remove().catch(() => {});
   }
   updateUsernameUI();
+  renderRapperPassWidget();
 }
 
 function formatDateEs(timestamp) {
@@ -2072,6 +2076,7 @@ function cleanupSocialSubscriptions() {
   if (currenciesRef && currenciesListener) currenciesRef.off("value", currenciesListener);
   if (statsRef && statsListener) statsRef.off("value", statsListener);
   if (dailyChestsRef && dailyChestsListener) dailyChestsRef.off("value", dailyChestsListener);
+  if (rapperPassRef && rapperPassListener) rapperPassRef.off("value", rapperPassListener);
   friendsRef = null;
   friendsListener = null;
   friendRequestsRef = null;
@@ -2084,6 +2089,8 @@ function cleanupSocialSubscriptions() {
   statsListener = null;
   dailyChestsRef = null;
   dailyChestsListener = null;
+  rapperPassRef = null;
+  rapperPassListener = null;
   socialUid = null;
   friendsCache = {};
   friendRequestsCache = {};
@@ -2101,6 +2108,7 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
   cardsCache = loadLocalCards(session);
   applyTestGoldSeedOnce(session);
   renderCurrencyBar();
+  renderRapperPassWidget();
 
   if (!db || !session || session.guest || !session.uid) {
     cleanupSocialSubscriptions();
@@ -2145,6 +2153,24 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     }
   };
   statsRef.on("value", statsListener);
+
+  rapperPassRef = db.ref(`users/${socialUid}/rapperPass`);
+  rapperPassListener = snap => {
+    const cloudPass = snap.val();
+    const localPass = loadRapperPassState(session);
+    const merged = cloudPass ? mergeRapperPassStates(localPass, cloudPass) : localPass;
+    try {
+      localStorage.setItem(getPassStorageKey(session), JSON.stringify(merged));
+    } catch {}
+    if (!cloudPass || JSON.stringify(cloudPass) !== JSON.stringify(merged)) {
+      db.ref(`users/${socialUid}/rapperPass`).set(merged).catch(() => {});
+    }
+    renderRapperPassWidget();
+    if (screens.rapperPass && !screens.rapperPass.classList.contains("hidden")) {
+      renderRapperPassScreen();
+    }
+  };
+  rapperPassRef.on("value", rapperPassListener);
 
   dailyChestsRef = db.ref(`users/${socialUid}/dailyChests`);
   dailyChestsListener = snap => {
@@ -3028,6 +3054,7 @@ btnConfirmInitialUsername.onclick = () => {
   cardsCache = loadLocalCards(guestSession);
   applyTestGoldSeedOnce(guestSession);
   renderCurrencyBar();
+  renderRapperPassWidget();
   inputInitialUsername.value = "";
   updateUsernameUI();
   showScreen("home");
@@ -3077,6 +3104,11 @@ btnAuthSubmit.onclick = async () => {
     const mergedStats = userData.stats ? mergeStats(localStats, userData.stats) : localStats;
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(mergedStats));
     db.ref(`users/${account.uid}/stats`).set(mergedStats).catch(() => {});
+
+    const localPass = loadRapperPassState(userSession);
+    const mergedPass = userData.rapperPass ? mergeRapperPassStates(localPass, userData.rapperPass) : localPass;
+    localStorage.setItem(getPassStorageKey(userSession), JSON.stringify(mergedPass));
+    db.ref(`users/${account.uid}/rapperPass`).set(mergedPass).catch(() => {});
 
     const today = getLocalDayKey();
     const localDaily = loadDailyChestState(userSession);
@@ -3143,6 +3175,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
+    const freshPass = { answered: 0, claimedLevels: [] };
     const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
     const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
@@ -3158,6 +3191,7 @@ btnRegisterConfirm.onclick = async () => {
       username,
       createdAt: Date.now(),
       stats: freshStats,
+      rapperPass: freshPass,
       dailyChests: freshDaily,
       currencies: freshCurrencies,
       chests: {},
@@ -3169,6 +3203,7 @@ btnRegisterConfirm.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, username);
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(freshStats));
+    localStorage.setItem(getPassStorageKey(userSession), JSON.stringify(freshPass));
     localStorage.setItem(getDailyChestsStorageKey(userSession), JSON.stringify(freshDaily));
     localStorage.setItem(getCurrenciesStorageKeyForSession(userSession), JSON.stringify(freshCurrencies));
     try {
@@ -3311,12 +3346,14 @@ document.getElementById("btn-logout").onclick = () => {
   resetDuelSession(true);
   cleanupSocialSubscriptions();
   localStorage.removeItem(getStatsStorageKeyForSession(session));
+  localStorage.removeItem(getPassStorageKey(session));
   localStorage.removeItem(STATS_STORAGE_KEY);
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   clearAuthSession();
   inputAuthUsername.value = "";
   inputAuthPassword.value = "";
   updateUsernameUI();
+  renderRapperPassWidget();
   showScreen("onboarding");
 };
 
@@ -4725,27 +4762,36 @@ function getPassStorageKey(session = loadAuthSession()) {
   return `${RAPPER_PASS_STORAGE_KEY}_guest`;
 }
 
+function normalizeRapperPassState(parsed) {
+  const maxAnswered = RAPPER_PASS_MAX_LEVEL * RAPPER_PASS_QUESTIONS_PER_LEVEL;
+  return {
+    answered: Math.max(0, Math.min(maxAnswered, Number(parsed?.answered) || 0)),
+    claimedLevels: [...new Set((Array.isArray(parsed?.claimedLevels) ? parsed.claimedLevels : []).map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= RAPPER_PASS_MAX_LEVEL))],
+  };
+}
+
+function mergeRapperPassStates(a, b) {
+  const na = normalizeRapperPassState(a);
+  const nb = normalizeRapperPassState(b);
+  return {
+    answered: Math.max(na.answered, nb.answered),
+    claimedLevels: [...new Set([...na.claimedLevels, ...nb.claimedLevels])],
+  };
+}
+
 function loadRapperPassState(session = loadAuthSession()) {
   const fallback = { answered: 0, claimedLevels: [] };
   try {
     const raw = localStorage.getItem(getPassStorageKey(session));
     if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return {
-      answered: Math.max(0, Number(parsed?.answered) || 0),
-      claimedLevels: Array.isArray(parsed?.claimedLevels) ? parsed.claimedLevels.map(Number) : [],
-    };
+    return normalizeRapperPassState(JSON.parse(raw));
   } catch {
     return fallback;
   }
 }
 
 function saveRapperPassState(state, session = loadAuthSession()) {
-  const maxAnswered = RAPPER_PASS_MAX_LEVEL * RAPPER_PASS_QUESTIONS_PER_LEVEL;
-  const normalized = {
-    answered: Math.max(0, Math.min(maxAnswered, Number(state?.answered) || 0)),
-    claimedLevels: [...new Set((state?.claimedLevels || []).map(Number))],
-  };
+  const normalized = normalizeRapperPassState(state);
   try {
     localStorage.setItem(getPassStorageKey(session), JSON.stringify(normalized));
   } catch {}
@@ -4759,6 +4805,7 @@ function addRapperPassQuestionProgress(delta = 1) {
   const state = loadRapperPassState();
   state.answered += Number(delta) || 0;
   saveRapperPassState(state);
+  renderRapperPassWidget();
 }
 
 function getPassUnlockedLevel(answered) {
@@ -4877,7 +4924,6 @@ function renderRapperPassScreen() {
     else if (isCurrent) row.classList.add("is-current");
     else if (isClaimed) row.classList.add("is-claimed");
 
-    // Columna izquierda: índice + estado en el medio
     const leftCol = document.createElement("div");
     leftCol.className = "pass-col-left";
 
@@ -4900,6 +4946,7 @@ function renderRapperPassScreen() {
         current.claimedLevels.push(reward.level);
         saveRapperPassState(current);
         renderRapperPassWidget();
+        renderCurrencyBar();
         if (chestToOpen) {
           startChestOpeningScreen(chestToOpen, "rapperPass");
         } else {
@@ -4962,5 +5009,6 @@ document.getElementById("btn-pass-claim-all")?.addEventListener("click", () => {
   });
   saveRapperPassState(current);
   renderRapperPassWidget();
+  renderCurrencyBar();
   renderRapperPassScreen();
 });
