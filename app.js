@@ -102,7 +102,7 @@ let pendingExitAction = null;
 // Cofres diarios (0:00 local)
 let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
-let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false };
+let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
 function applyImageWithFallback(imgEl, candidates) {
   if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
@@ -125,6 +125,10 @@ function getLocalDayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+function isSundayLocal(date = new Date()) {
+  return date.getDay() === 0;
+}
+
 function getDailyChestsStorageKey(session = loadAuthSession()) {
   if (session && !session.guest && session.uid) {
     return `${DAILY_CHESTS_STORAGE_KEY}_${session.uid}`;
@@ -134,12 +138,13 @@ function getDailyChestsStorageKey(session = loadAuthSession()) {
 
 function normalizeDailyChestState(parsed, today = getLocalDayKey()) {
   if (!parsed || parsed.date !== today) {
-    return { date: today, soloUnlocked: 0, shopFreeClaimed: false };
+    return { date: today, soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
   }
   return {
     date: today,
     soloUnlocked: Math.max(0, Math.min(DAILY_SOLO_CHEST_LIMIT, Number(parsed.soloUnlocked) || 0)),
     shopFreeClaimed: Boolean(parsed.shopFreeClaimed),
+    sundayGoldClaimed: Boolean(parsed.sundayGoldClaimed),
   };
 }
 
@@ -150,12 +155,13 @@ function mergeDailyChestStates(a, b, today = getLocalDayKey()) {
     date: today,
     soloUnlocked: Math.max(na.soloUnlocked, nb.soloUnlocked),
     shopFreeClaimed: na.shopFreeClaimed || nb.shopFreeClaimed,
+    sundayGoldClaimed: na.sundayGoldClaimed || nb.sundayGoldClaimed,
   };
 }
 
 function loadDailyChestState(session = loadAuthSession()) {
   const today = getLocalDayKey();
-  const fallback = { date: today, soloUnlocked: 0, shopFreeClaimed: false };
+  const fallback = { date: today, soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
   try {
     const raw = localStorage.getItem(getDailyChestsStorageKey(session));
     const localState = raw ? normalizeDailyChestState(JSON.parse(raw), today) : fallback;
@@ -456,17 +462,16 @@ const CHEST_CATALOG = [
     bgImage: "fondo_cofre_basico.jpeg",
     freeDaily: true,
     goldPrice: null,
-    capsPrice: null,
     infoSections: [
       {
-        label: "85% Oro + Gorras",
+        label: "100% Oro + Gorras",
         items: [
           "Oro: 6 000 (35%), 9 000 (30%), 18 000 (20%), 45 000 (10%), 120 000 (5%)",
           "Gorras: 0 (10%), 1 (30%), 2 (35%), 3 (20%), 4 (5%)",
         ],
       },
       {
-        label: "15% Carta",
+        label: "15% Carta extra",
         items: [
           "<81 media: 80%",
           "82-84 media: 12%",
@@ -481,18 +486,24 @@ const CHEST_CATALOG = [
     name: "Cofre dorado",
     image: "cofrdor.jpeg",
     bgImage: "fondo_cofre_dorado.jpeg",
-    goldPrice: 75000,
-    capsPrice: 40,
+    sundayFree: true,
+    goldPrice: null,
     infoSections: [
       {
-        label: "100% Carta",
+        label: "100% Oro + Gorras",
         items: [
-          "<81: 20%",
-          "82-83: 32%",
-          "84: 30%",
+          "Oro: 8 000 (25%), 12 000 (25%), 18 000 (22%), 35 000 (18%), 80 000 (7%), 200 000 (3%)",
+          "Gorras: 2 (15%), 3 (25%), 4 (25%), 5 (25%), 10 (7%), 15 (3%)",
+        ],
+      },
+      {
+        label: "50% Carta extra",
+        items: [
+          "<82: 60%",
+          "83-84: 24%",
           "85-86: 10%",
           "87-88: 5%",
-          "+89: 3%",
+          "+89: 1%",
         ],
       },
     ],
@@ -502,16 +513,21 @@ const CHEST_CATALOG = [
     name: "Cofre de esmeralda",
     image: "cofresm.jpeg",
     bgImage: "fondo_cofre_esmeralda.jpeg",
-    goldPrice: 240000,
-    capsPrice: 110,
+    goldPrice: 170000,
     infoSections: [
+      {
+        label: "100% Gorras",
+        items: [
+          "4-5 (15%), 6 (50%), 7-9 (20%), 10-13 (10%), 20 (5%)",
+        ],
+      },
       {
         label: "100% Carta",
         items: [
-          "85-86: 50%",
-          "87-88: 30%",
-          "89-90: 12%",
-          "+91: 8%",
+          "83-84: 80%",
+          "85-86: 14%",
+          "87-89: 5%",
+          "+90: 1%",
         ],
       },
     ],
@@ -521,14 +537,44 @@ const CHEST_CATALOG = [
     name: "Cofre de platino",
     image: "cofreplat.jpeg",
     bgImage: "fondo_cofre_platino.jpeg",
-    goldPrice: 475000,
-    capsPrice: 200,
+    goldPrice: 320000,
     infoSections: [
+      {
+        label: "100% Gorras",
+        items: [
+          "8-9 (15%), 10 (50%), 11-14 (20%), 15-17 (10%), 25 (5%)",
+        ],
+      },
       {
         label: "100% Carta",
         items: [
-          "87-90: 70%",
-          "+90: 30%",
+          "85-86: 75%",
+          "87-88: 13%",
+          "89-90: 8%",
+          "91+: 4%",
+        ],
+      },
+    ],
+  },
+  {
+    id: "rubi",
+    name: "Cofre de rubí",
+    image: "cofre_rubi.png",
+    bgImage: "fondo_cofre_rubi.jpeg",
+    goldPrice: 600000,
+    infoSections: [
+      {
+        label: "100% Gorras",
+        items: [
+          "15-17 (15%), 18-22 (50%), 23-27 (20%), 27-30 (10%), 40 (5%)",
+        ],
+      },
+      {
+        label: "100% Carta",
+        items: [
+          "87-88: 45%",
+          "89-90: 40%",
+          "91+: 15%",
         ],
       },
     ],
@@ -539,12 +585,17 @@ const CHEST_CATALOG = [
     image: "cofrediam.jpeg",
     bgImage: "fondo_cofre_diamante.jpeg",
     goldPrice: 1000000,
-    capsPrice: 375,
     infoSections: [
+      {
+        label: "100% Gorras",
+        items: [
+          "100 gorras (100%)",
+        ],
+      },
       {
         label: "100% Carta",
         items: [
-          "+90: 100%",
+          "90+: 100%",
         ],
       },
     ],
@@ -992,7 +1043,7 @@ function addCardToInventory(cardEntry) {
   }
 }
 
-function createPriceButtonContent(amount, currencyType) {
+function createPriceButtonContent(amount, currencyType = "coins") {
   const fragment = document.createDocumentFragment();
   const img = document.createElement("img");
   img.src = currencyType === "caps" ? "gorras.png" : "oro.png";
@@ -1062,17 +1113,43 @@ async function claimDailyShopFreeBasicChest(chest) {
   startChestOpeningScreen(chest, "shop");
 }
 
+async function claimSundayGoldChest(chest) {
+  if (!isSundayLocal()) return;
+  const session = loadAuthSession();
+  const today = getLocalDayKey();
+  const currentLocal = loadDailyChestState(session);
+  if (currentLocal.sundayGoldClaimed) return;
+
+  if (db && session && !session.guest && session.uid) {
+    const ref = db.ref(`users/${session.uid}/dailyChests`);
+    let claimed = false;
+    await ref.transaction(curr => {
+      const base = normalizeDailyChestState(curr, today);
+      if (base.sundayGoldClaimed) return base;
+      claimed = true;
+      return { ...base, sundayGoldClaimed: true };
+    });
+    if (!claimed) {
+      saveDailyChestState({ ...currentLocal, sundayGoldClaimed: true }, session, false);
+      renderShop();
+      return;
+    }
+  }
+
+  saveDailyChestState({ ...currentLocal, sundayGoldClaimed: true }, session, false);
+  addChestToInventory(chest.id);
+  startChestOpeningScreen(chest, "shop");
+}
+
 function renderShop() {
   if (!shopChestsGridEl) return;
   shopChestsGridEl.innerHTML = "";
   const dailyState = loadDailyChestState();
+  const isSunday = isSundayLocal();
 
-  CHEST_CATALOG.forEach((chest, idx) => {
+  CHEST_CATALOG.forEach(chest => {
     const card = document.createElement("div");
     card.className = "chest-card";
-    if (idx === CHEST_CATALOG.length - 1 && CHEST_CATALOG.length % 2 === 1) {
-      card.classList.add("chest-card--span-2");
-    }
 
     const imgWrap = document.createElement("div");
     imgWrap.className = "chest-image-wrap";
@@ -1118,24 +1195,30 @@ function renderShop() {
       freeBtn.textContent = dailyState.shopFreeClaimed ? "Reclamado" : "Reclamar";
       freeBtn.onclick = () => claimDailyShopFreeBasicChest(chest);
       buttonsWrap.appendChild(freeBtn);
-    } else {
-      if (chest.goldPrice !== null) {
-        const goldBtn = document.createElement("button");
-        goldBtn.type = "button";
-        goldBtn.className = "btn-buy-green";
-        goldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
-        goldBtn.onclick = () => openBuyChestModal(chest, "coins");
-        buttonsWrap.appendChild(goldBtn);
+    } else if (chest.sundayFree) {
+      const sundayBtn = document.createElement("button");
+      sundayBtn.type = "button";
+      if (!isSunday) {
+        sundayBtn.className = "btn-claim-grey";
+        sundayBtn.disabled = true;
+        sundayBtn.textContent = "¡Vuelve el domingo!";
+      } else if (dailyState.sundayGoldClaimed) {
+        sundayBtn.className = "btn-claim-free is-claimed";
+        sundayBtn.disabled = true;
+        sundayBtn.textContent = "Reclamado";
+      } else {
+        sundayBtn.className = "btn-buy-green btn-claim-free";
+        sundayBtn.textContent = "Reclamar";
+        sundayBtn.onclick = () => claimSundayGoldChest(chest);
       }
-
-      if (chest.capsPrice !== null) {
-        const capsBtn = document.createElement("button");
-        capsBtn.type = "button";
-        capsBtn.className = "btn-buy-green";
-        capsBtn.appendChild(createPriceButtonContent(chest.capsPrice, "caps"));
-        capsBtn.onclick = () => openBuyChestModal(chest, "caps");
-        buttonsWrap.appendChild(capsBtn);
-      }
+      buttonsWrap.appendChild(sundayBtn);
+    } else if (chest.goldPrice !== null) {
+      const goldBtn = document.createElement("button");
+      goldBtn.type = "button";
+      goldBtn.className = "btn-buy-green";
+      goldBtn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
+      goldBtn.onclick = () => openBuyChestModal(chest);
+      buttonsWrap.appendChild(goldBtn);
     }
 
     card.appendChild(imgWrap);
@@ -1146,7 +1229,7 @@ function renderShop() {
   });
 }
 
-function openBuyChestModal(chest, preferredMethod = "coins") {
+function openBuyChestModal(chest) {
   if (!modalBuyChestEl || !buyChestOptionsEl || !buyChestErrorEl) return;
   pendingBuyChest = chest;
   buyChestErrorEl.classList.add("hidden");
@@ -1154,19 +1237,14 @@ function openBuyChestModal(chest, preferredMethod = "coins") {
   buyChestOptionsEl.innerHTML = "";
 
   buyChestTitleEl.textContent = chest.name;
-  buyChestMessageEl.textContent = `Va a comprar el ${chest.name} ¿Cómo desea comprarlo?`;
+  buyChestMessageEl.textContent = `Va a comprar el ${chest.name} ¿Confirma la compra?`;
 
-  const order = preferredMethod === "caps" ? ["caps", "coins"] : ["coins", "caps"];
-  order.forEach(method => {
-    const amount = method === "caps" ? chest.capsPrice : chest.goldPrice;
-    if (amount === null || amount === undefined) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-buy-green";
-    btn.appendChild(createPriceButtonContent(amount, method));
-    btn.onclick = () => executeChestPurchase(chest, method);
-    buyChestOptionsEl.appendChild(btn);
-  });
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-buy-green";
+  btn.appendChild(createPriceButtonContent(chest.goldPrice, "coins"));
+  btn.onclick = () => executeChestPurchase(chest);
+  buyChestOptionsEl.appendChild(btn);
 
   modalBuyChestEl.classList.remove("hidden");
 }
@@ -1181,37 +1259,51 @@ function pickWeighted(entries) {
   return entries[entries.length - 1][0];
 }
 
-function rollChestReward(chestId) {
-  if (chestId === "basico") {
-    const kind = pickWeighted([["resources", 85], ["card", 15]]);
-    if (kind === "resources") {
-      const gold = pickWeighted([
-        [6000, 35], [9000, 30], [18000, 20], [45000, 10], [120000, 5],
-      ]);
-      const caps = pickWeighted([
-        [0, 10], [1, 30], [2, 35], [3, 20], [4, 5],
-      ]);
-      return {
-        type: "resources",
-        gold,
-        caps,
-        text: `x${formatNum(gold)} de oro y x${formatNum(caps)} gorras`,
-      };
-    }
-    const rating = pickWeighted([
-      ["<81", 80], ["82-84", 12], ["85-86", 6], ["+87", 2],
-    ]);
-    return { type: "card", chestId, rating, obtainedAt: Date.now() };
-  }
-
+function rollCardForChest(chestId) {
   const tables = {
-    dorado: [["<81", 20], ["82-83", 32], ["84", 30], ["85-86", 10], ["87-88", 5], ["+89", 3]],
-    esmeralda: [["85-86", 50], ["87-88", 30], ["89-90", 12], ["+91", 8]],
-    platino: [["87-90", 70], ["+90", 30]],
-    diamante: [["+90", 100]],
+    basico: [["<81", 80], ["82-84", 12], ["85-86", 6], ["+87", 2]],
+    dorado: [["<82", 60], ["83-84", 24], ["85-86", 10], ["87-88", 5], ["+89", 1]],
+    esmeralda: [["83-84", 80], ["85-86", 14], ["87-89", 5], ["+90", 1]],
+    platino: [["85-86", 75], ["87-88", 13], ["89-90", 8], ["91+", 4]],
+    rubi: [["87-88", 45], ["89-90", 40], ["91+", 15]],
+    diamante: [["90+", 100]],
   };
   const rating = pickWeighted(tables[chestId] || [["<81", 100]]);
   return { type: "card", chestId, rating, obtainedAt: Date.now() };
+}
+
+function rollChestReward(chestId) {
+  if (chestId === "basico") {
+    const gold = pickWeighted([
+      [6000, 35], [9000, 30], [18000, 20], [45000, 10], [120000, 5],
+    ]);
+    const caps = pickWeighted([
+      [0, 10], [1, 30], [2, 35], [3, 20], [4, 5],
+    ]);
+    const bonusCard = Math.random() < 0.15 ? rollCardForChest("basico") : null;
+    return { type: "resources", gold, caps, bonusCard };
+  }
+
+  if (chestId === "dorado") {
+    const gold = pickWeighted([
+      [8000, 25], [12000, 25], [18000, 22], [35000, 18], [80000, 7], [200000, 3],
+    ]);
+    const caps = pickWeighted([
+      [2, 15], [3, 25], [4, 25], [5, 25], [10, 7], [15, 3],
+    ]);
+    const bonusCard = Math.random() < 0.5 ? rollCardForChest("dorado") : null;
+    return { type: "resources", gold, caps, bonusCard };
+  }
+
+  const capsTables = {
+    esmeralda: [[4.5, 15], [6, 50], [8, 20], [11.5, 10], [20, 5]],
+    platino: [[8.5, 15], [10, 50], [12.5, 20], [16, 10], [25, 5]],
+    rubi: [[16, 15], [20, 50], [25, 20], [28.5, 10], [40, 5]],
+    diamante: [[100, 100]],
+  };
+  const caps = pickWeighted(capsTables[chestId] || [[0, 100]]);
+  const card = rollCardForChest(chestId);
+  return { type: "caps_and_card", gold: 0, caps, card };
 }
 
 function clearChestOpenTimers() {
@@ -1339,6 +1431,14 @@ function claimChestRewardAndReturn() {
 
   if (pendingChestReward.type === "resources") {
     grantCurrencyReward(pendingChestReward.gold, pendingChestReward.caps);
+    if (pendingChestReward.bonusCard) {
+      addCardToInventory(pendingChestReward.bonusCard);
+    }
+  } else if (pendingChestReward.type === "caps_and_card") {
+    grantCurrencyReward(0, pendingChestReward.caps);
+    if (pendingChestReward.card) {
+      addCardToInventory(pendingChestReward.card);
+    }
   } else {
     addCardToInventory(pendingChestReward);
   }
@@ -1357,7 +1457,21 @@ function claimChestRewardAndReturn() {
 function handleChestOpeningTap(e) {
   if (!activeOpeningChest) return;
 
-  if (chestOpeningStageState === "claim_resources" || chestOpeningStageState === "claim_card") {
+  if (chestOpeningStageState === "claim_resources") {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (pendingChestReward && pendingChestReward.bonusCard) {
+      chestRewardDisplayEl.innerHTML = "";
+      chestRewardDisplayEl.classList.add("hidden");
+      chestOpeningSceneEl.classList.add("is-card-only");
+      chestCardClaimHitEl.classList.remove("hidden");
+      chestOpeningStageState = "claim_card";
+      return;
+    }
+    claimChestRewardAndReturn();
+    return;
+  }
+
+  if (chestOpeningStageState === "claim_card") {
     if (e && e.stopPropagation) e.stopPropagation();
     claimChestRewardAndReturn();
     return;
@@ -1388,6 +1502,9 @@ function handleChestOpeningTap(e) {
       if (pendingChestReward.type === "resources") {
         renderVisualResourceReward(pendingChestReward);
         chestOpeningStageState = "claim_resources";
+      } else if (pendingChestReward.type === "caps_and_card") {
+        renderVisualResourceReward(pendingChestReward);
+        chestOpeningStageState = "claim_resources";
       } else {
         chestOpeningSceneEl.classList.add("is-card-only");
         chestCardClaimHitEl.classList.remove("hidden");
@@ -1405,7 +1522,7 @@ if (chestRewardDisplayEl) {
   chestRewardDisplayEl.addEventListener("click", e => {
     e.stopPropagation();
     if (chestOpeningStageState === "claim_resources") {
-      claimChestRewardAndReturn();
+      handleChestOpeningTap(e);
     }
   });
 }
@@ -1419,22 +1536,20 @@ if (chestCardClaimHitEl) {
   });
 }
 
-function executeChestPurchase(chest, method) {
-  const price = method === "caps" ? chest.capsPrice : chest.goldPrice;
-  const currentBalance = method === "caps" ? Number(currenciesCache.caps) || 0 : Number(currenciesCache.coins) || 0;
+function executeChestPurchase(chest) {
+  const price = chest.goldPrice;
+  const currentBalance = Number(currenciesCache.coins) || 0;
 
   if (currentBalance < price) {
-    buyChestErrorEl.textContent = "No tienes suficiente saldo para este cofre.";
+    buyChestErrorEl.textContent = "No tienes suficiente oro para este cofre.";
     buyChestErrorEl.classList.remove("hidden");
     return;
   }
 
-  const nextCurrencies = {
-    coins: method === "coins" ? currentBalance - price : Number(currenciesCache.coins) || 0,
-    caps: method === "caps" ? currentBalance - price : Number(currenciesCache.caps) || 0,
-  };
-
-  saveCurrencies(nextCurrencies);
+  saveCurrencies({
+    coins: currentBalance - price,
+    caps: Number(currenciesCache.caps) || 0,
+  });
   addChestToInventory(chest.id);
   modalBuyChestEl.classList.add("hidden");
   pendingBuyChest = null;
@@ -1971,7 +2086,7 @@ function cleanupSocialSubscriptions() {
   friendsCache = {};
   friendRequestsCache = {};
   duelChallengesCache = {};
-  dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false };
+  dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
   openFriendMenuUid = null;
   openFriendFlashMenuUid = null;
   renderDropdownRequests();
@@ -3022,7 +3137,7 @@ btnRegisterConfirm.onclick = async () => {
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
     const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
-    const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false };
+    const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
     await accRef.set({
       uid,

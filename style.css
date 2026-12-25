@@ -450,12 +450,6 @@ fieldset legend {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
-.chest-card--span-2 {
-  grid-column: 1 / -1;
-  width: calc(50% - 6px);
-  justify-self: center;
-}
-
 .chest-image-wrap {
   position: relative;
   width: 100%;
@@ -571,10 +565,17 @@ fieldset legend {
 }
 
 .btn-claim-free.is-claimed,
-.btn-claim-free:disabled {
+.btn-claim-free:disabled,
+.btn-claim-grey,
+.btn-claim-grey:disabled {
+  width: 100%;
+  padding: 9px 8px;
+  font-size: 12px;
+  font-weight: 800;
   background: #d1d5db;
   color: #4b5563;
-  border-color: #6b7280;
+  border: 2px solid #6b7280;
+  border-radius: 10px;
   box-shadow: none;
 }
 
@@ -633,6 +634,7 @@ fieldset legend {
 .chest-opening-scene[data-chest="dorado"] { --chest-glow: rgba(251, 191, 36, 0.95); }
 .chest-opening-scene[data-chest="esmeralda"] { --chest-glow: rgba(52, 211, 153, 0.95); }
 .chest-opening-scene[data-chest="platino"] { --chest-glow: rgba(226, 232, 240, 0.98); }
+.chest-opening-scene[data-chest="rubi"] { --chest-glow: rgba(244, 63, 94, 0.98); }
 .chest-opening-scene[data-chest="diamante"] { --chest-glow: rgba(56, 189, 248, 0.98); }
 
 .chest-scene-inner {

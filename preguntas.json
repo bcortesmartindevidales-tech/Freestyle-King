@@ -10,7 +10,7 @@
       "esa es la diferencia entre mi país y el tuyo",
       "esa es la diferencia entre yo y este capullo"
     ],
-    "answer": 0
+    "answer": 2
   },
   {
     "id": 2,
@@ -1357,5 +1357,449 @@
       "Que es adoptado"
     ],
     "answer": 1
+  },{
+    "id": 201,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En las semis de la FMS Inter 2021, Aczino le dijo a Tirpa: 'Tú eres rapero porque quieres, _'",
+    "options": [
+      "yo por la gente que me quiere",
+      "a mí el hip-hop me salvó",
+      "pero lo mío es por un don",
+      "hasta que el diablo dice que no"
+    ],
+    "answer": 1
+  },{
+    "id": 202,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En los cuartos de RB Inter 2015, Arkano le dijo a Dtoke: '¿Sabéis por qué llaman Nintendo a este chaval?, _'",
+    "options": [
+      "porque ya pasó de moda y no lo quiere aceptar",
+      "porque yo solo escucho a un fantasma hablar",
+      "porque cada año Sony le vuelve a superar",
+      "porque es la princesa Peach pero con pérdida capilar"
+    ],
+    "answer": 2
+  },{
+    "id": 203,
+    "category": "completar_rima",
+    "difficulty": "facil",
+    "question": "En la God Level 3v3 2019, Skone le dice al team Perú: 'Te digo comepalomas en tu zona, con todos los chavales, el que es gallo de verdad _'",
+    "options": [
+      "no se caga en los pañales",
+      "canta en todos los corrales",
+      "se caga en todos los lugares",
+      "nunca le van a hacer nuggets"
+    ],
+    "answer": 1
+  },{
+    "id": 241,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En la final de la FMS Inter 2022, Chuty le dijo a Mecha: '¿Los campeones no duran pa' siempre en el free?, _'",
+    "options": [
+      "ya me morí mil veces, y mil veces renací",
+      "pero tú no eres campeón y serás el primero en morir",
+      "pues aquí me tienes, ¿ahora ya te crees que sí",
+      "los campeones no, pero las leyendas sí"
+    ],
+    "answer": 3
+  },{
+    "id": 301,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Argentina 2019?",
+    "options": [
+      "Wos",
+      "Trueno",
+      "Papo",
+      "Klan"
+    ],
+    "answer": 1
+  },{
+    "id": 302,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB Argentina 2015?",
+    "options": [
+      "Papo",
+      "G Sony",
+      "Kodigo",
+      "Dtoke"
+    ],
+    "answer": 3
+  },{
+    "id": 303,
+    "category": "campeon_subcampeon",
+    "difficulty": "facil",
+    "question": "¿Quién ganó la RB México 2017?",
+    "options": [
+      "Rapder",
+      "Aczino",
+      "Dominic",
+      "RC"
+    ],
+    "answer": 3
+  },{
+    "id": 341,
+    "category": "campeon_subcampeon",
+    "difficulty": "medio",
+    "question": "¿Qué team ganó la primera FMS World Cup, celebrada en México en 2026?",
+    "options": [
+      "Team España",
+      "Team México",
+      "Team Argentina",
+      "Team Perú"
+    ],
+    "answer": 2
+  },{
+    "id": 401,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién empezó su minuto de doble tempo diciendo: 'Me ponen un doble tempo y empieza mi parrafada'?",
+    "options": [
+      "Sub",
+      "Cacha",
+      "Wos",
+      "Valles-T"
+    ],
+    "answer": 0
+  },{
+    "id": 402,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién dijo, cuando le atacaron sobre sus campeonatos:'¿Al campeón Argentino?, te salió muy mal, bicampeón argentino y campeón mundial'?",
+    "options": [
+      "Mecha",
+      "Stuart",
+      "Dtoke",
+      "Wos"
+    ],
+    "answer": 2
+  },{
+    "id": 403,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a El Menor:'Eri el heredero de un trono que no existe'?",
+    "options": [
+      "Nitro",
+      "Kaiser",
+      "Pepe Grillo",
+      "Teorema"
+    ],
+    "answer": 3
+  },{
+    "id": 404,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Stigma en FMS Inter 2019:'¿El Stigma no murió en el año 2013?'?",
+    "options": [
+      "Aczino",
+      "Bnet",
+      "Zticma",
+      "Walls"
+    ],
+    "answer": 1
+  },{
+    "id": 441,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién recriminó a Jaze su mal rendimiento internacional diciendo: 'Luego dice 'no, solo me fui a divertir', a veces tu diversión es la frustración de un país'?",
+    "options": [
+      "Nekroos",
+      "Jota",
+      "Stick",
+      "Vijay Kesh"
+    ],
+    "answer": 3
+  },{
+    "id": 442,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Dtoke en FMS Argentina 2019: 'Como si sería malo venir de adentro, que vos hayas tenido cámara es tener suerte, no tener talento'?",
+    "options": [
+      "MKS",
+      "Stuart",
+      "Trueno",
+      "Replik"
+    ],
+    "answer": 1
+  },{
+    "id": 443,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién contestó, tras ser acusado de hablar con menores: 'Tendrás una hija, tu hija irá al cole, ¿y sabes qué pasará cuando _ la viole? Que te pondré este vídeo para que te veas y llores'",
+    "options": [
+      "Mr Ego",
+      "Zasko Master",
+      "Aczino",
+      "Lokillo"
+    ],
+    "answer": 1
+  },{
+    "id": 444,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Sweet Pain en FMS Inter 2024: 'Qué simple es hacerse el complejo, y qué complejo es entregarlo todo pa' que entiendan simple'",
+    "options": [
+      "Nitro",
+      "Lobo Estepario",
+      "Letra",
+      "Dybbuk"
+    ],
+    "answer": 0
+  },{
+    "id": 445,
+    "category": "quien_lo_dijo",
+    "difficulty": "medio",
+    "question": "¿Quién le dijo a Nekroos en FMS Inter 2021: 'Si tus punchlines son mis barras de relleno, MasterChef contra el mejor cocinero, hay más comida en mis sobras que en todo tu plato entero'",
+    "options": [
+      "Chuty",
+      "Bnet",
+      "Gazir",
+      "Skone"
+    ],
+    "answer": 2
+  },{
+    "id": 481,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién dijo en un minuto en FMS Perú 2020: 'Porque Pedro estudió para ingeniero, se aseguró por si el freestyle no le daba dinero'?",
+    "options": [
+      "Jota",
+      "Nekroos",
+      "Vijay Kesh",
+      "Jaze"
+    ],
+    "answer": 0
+  },{
+    "id": 482,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dijo a Papo en un minuto en FMS Argentina 2020, recriminándole que solo se relaciona con sus compañeros para que vayan a streamear con él: 'No querés visitas, si no es que te dan visitas'?",
+    "options": [
+      "Mecha",
+      "Stuart",
+      "Dtoke",
+      "Wolf"
+    ],
+    "answer": 0
+  },{
+    "id": 483,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dijo a Aczino en un minuto en FMS Inter 2019, 'Me parezco a Duki, soy compañero, no por lo cantante sino por lo carnicero, porque de tanta sangre ya estoy que goteo'?",
+    "options": [
+      "Mecha",
+      "Papo",
+      "Kodigo",
+      "MKS"
+    ],
+    "answer": 3
+  },{
+    "id": 484,
+    "category": "quien_lo_dijo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dijo a Gazir en un 4x4 en FMS España 2022, 'Te cagarás tú mismo en tu propio ser, y te ahogarás en el mar que habías surfeado ayer'?",
+    "options": [
+      "Chuty",
+      "Sweet Pain",
+      "Mnak",
+      "Blon"
+    ],
+    "answer": 3
+  },{
+    "id": 501,
+    "category": "quien_lo_hizo",
+    "difficulty": "facil",
+    "question": "¿Quién imitó a Tata como un anciano en un andador que decía: 'No hiciste nada por el hip-hop'?",
+    "options": [
+      "Nacho",
+      "Larrix",
+      "Klan",
+      "Jesse Pungaz"
+    ],
+    "answer": 1
+  },{
+    "id": 541,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién paró la batalla casi un minuto entero después de responder: '¿Hablas de follarte a mi ex? Eso es lo que te mereces, tener que lamer donde yo me he corrido 80 veces'?",
+    "options": [
+      "Chuty",
+      "Zasko Master",
+      "Walls",
+      "Force"
+    ],
+    "answer": 1
+  },{
+    "id": 542,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Qué freestyler repitió exactamente la misma rima de 'Porque hoy estoy teniendo el mejor viaje de mi vida' en dos batallas distintas en un lapso de 6 meses?",
+    "options": [
+      "Sweet Pain",
+      "Gazir",
+      "Papo",
+      "Force"
+    ],
+    "answer": 3
+  },{
+    "id": 581,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿Quién le dedicó un devastador minuto a Sub recriminándole el no haber cedido su puesto de FMS a Zaina, dado su bajo rendimiento, con frases como: 'Tu flow no se planta, porque todos tus minutos son malos, nadie los canta'?",
+    "options": [
+      "Papo",
+      "Klan",
+      "Mecha",
+      "Dtoke"
+    ],
+    "answer": 2
+  },{
+    "id": 601,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿A qué freestyler se le conoce como 'el profesor'?",
+    "options": [
+      "RC",
+      "Blon",
+      "Teorema",
+      "Chang"
+    ],
+    "answer": 0
+  },{
+    "id": 602,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿A qué freestyler se le conoce como 'la dueña de la empresa'?",
+    "options": [
+      "Marithea",
+      "Jony Beltrán",
+      "Azuky",
+      "Sara Socas"
+    ],
+    "answer": 0
+  },{
+    "id": 603,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Gracias a qué freestyler se creó el concepto de 'triple tempo'?",
+    "options": [
+      "RC",
+      "Kodigo",
+      "Trueno",
+      "Skone"
+    ],
+    "answer": 2
+  },{
+    "id": 604,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿Gracias a qué freestyler se creó el concepto de 'triple tempo'?",
+    "options": [
+      "RC",
+      "Kodigo",
+      "Trueno",
+      "Skone"
+    ],
+    "answer": 2
+  },{
+    "id": 641,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿En qué país se celebró la RB Inter 2026, en la que el público empezó a silbar a Valles-T durante su minuto?",
+    "options": [
+      "España",
+      "México",
+      "Chile",
+      "Perú"
+    ],
+    "answer": 2
+  },{
+    "id": 642,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Qué freestyler era atacado por sus rivales por haber hecho una canción llamada 'La salamandra'?",
+    "options": [
+      "Trueno",
+      "Wos",
+      "Jaze",
+      "Walls"
+    ],
+    "answer": 0
+  },{
+    "id": 643,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿A qué freestyler se le escuchó decirle a sus compañeros 'Si da tiempo tiramos la del Sayayín' mientras el público paraba una batalla de God Level 3v3 2019?",
+    "options": [
+      "Force",
+      "Rapder",
+      "Acertijo",
+      "Stuart"
+    ],
+    "answer": 1
+  },{
+    "id": 644,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Qué freestyler es conocido por haber rimado en múltiples ocasiones 'actitud', Red Bull' y 'tú'?",
+    "options": [
+      "Jony Beltrán",
+      "Dtoke",
+      "Zasko Master",
+      "Force"
+    ],
+    "answer": 3
+  },{
+    "id": 645,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Cuál de estos freestylers no ha participado nunca en el Quinto Escalón?",
+    "options": [
+      "Duki",
+      "Mecha",
+      "Replik",
+      "MKS"
+    ],
+    "answer": 1
+  },{
+    "id": 646,
+    "category": "curiosidades",
+    "difficulty": "medio",
+    "question": "¿Cuál de estos freestylers no ha participado nunca en Fu?",
+    "options": [
+      "Krisan",
+      "Kodigo",
+      "Alek",
+      "Zasko Master"
+    ],
+    "answer": 2
+  },{
+    "id": 681,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Por qué no pudo asistir El Menor a la jornada 1 celebrada en Colombia de la FMS World Cup 2026?",
+    "options": [
+      "Porque las fuerzas de seguridad lo retuvieron todo el día al aterrizar en el país",
+      "Porque su abuela murió pocas horas antes de tomar el vuelo",
+      "Porque tuvo un episodio de migrañas muy intenso que le impidió tomar el vuelo",
+      "Porque la organización olvidó comprarle su billete de avión"
+    ],
+    "answer": 0
+  },{
+    "id": 682,
+    "category": "curiosidades",
+    "difficulty": "dificil",
+    "question": "¿Cuál de estos freestylers no nació en España?",
+    "options": [
+      "Sawi Elekipo",
+      "Kmbra",
+      "Barón",
+      "Ibán"
+    ],
+    "answer": 2
   }
 ]
