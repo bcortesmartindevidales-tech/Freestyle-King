@@ -169,6 +169,78 @@
       "y en ninguna de ellas el campeón es Alek"
     ],
     "answer": 3
+  },{
+    "id": 15,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En la final de FMS Inter 2025, Aczino le dijo a Kodigo: 'Yo soy como Kase.O en el 2003, _'",
+    "options": [
+      "por venir de frente te quedaste del revés",
+      "si yo no soy el mejor, aquí nadie lo es",
+      "porque sabes que soy bueno, y soy mejor de lo que crees",
+      "aquí sí hay un rapero de la cabeza a los pies"
+    ],
+    "answer": 1
+  },{
+    "id": 16,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En la final de la FMS Inter 2022, Chuty le dijo a Mecha: '¿Los campeones no duran pa' siempre en el free?, _'",
+    "options": [
+      "ya me morí mil veces, y mil veces renací",
+      "pero tú no eres campeón y serás el primero en morir",
+      "pues aquí me tienes, ¿ahora ya te crees que sí?",
+      "los campeones no, pero las leyendas sí"
+    ],
+    "answer": 3
+  },{
+    "id": 17,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS España 2022, Chuty le dice a Sara Socas: 'Le diré a mi hijo: yo competí con Aczino, hasta Skone tenía un grupo en Freenetiks conmigo, pero para que entiendan lo bueno que he sido, _'",
+    "options": [
+      "les enseñaré vídeos de mis batallas contigo",
+      "les haré una demostración de mi nivel en vivo",
+      "haré que ninguno de estos raperos quede vivo",
+      "les diré que gané una God Level equipo contigo"
+    ],
+    "answer": 3
+  }, {
+    "id": 18,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS Argentina 2018, Stuart le responde a Replik: 'Él dice que yo me las preparo pero en realidad drena, porque yo improviso como él escribe _'",
+    "options": [
+      "y escribo como otros sueñan",
+      "pero él improvisa y escribe de pena",
+      "mirá bien la letra pequeña",
+      "y como escriba estaréis en problemas"
+    ],
+    "answer": 0
+  }, {
+    "id": 19,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS Inter 2022, Chuty le dice a Basek: 'Hay una frase de Lechowski que te disgusta: Te ajustas a la vida, pero la vida no es justa, _'",
+    "options": [
+      "quieres ser el mejor, y contra el mejor te asustas",
+      "venías de sobra'o, y te fuiste con la gloria justa",
+      "quieres ser un buen freestyler, pero al freestyle no le gustas",
+      "quieres ganar la FMS, y a FMS no le gustas"
+    ],
+    "answer": 3
+  }, {
+    "id": 20,
+    "category": "completar_rima",
+    "difficulty": "medio",
+    "question": "En FMS World Series 2024, Chuty le dice a Letra: 'A ti no te tocan la polla en cada fin de semana, porque en esta disciplina solo pegan al que gana, _'",
+    "options": [
+      "y yo ya superé a Topuria en recibir golpes en la cara",
+      "y por eso tú siempre tienes esa sonrisa en la cara",
+      "pero no podrán ganarme si soy el primero que dispara",
+      "por eso a ti te dejan hacer lo que te dé la gana"
+    ],
+    "answer": 1
   }, {
     "id": 21,
     "category": "completar_rima",
@@ -193,6 +265,18 @@
       "no malgastes tu talento pensando que es añejo"
     ],
     "answer": 0
+  }, {
+    "id": 23,
+    "category": "completar_rima",
+    "difficulty": "dificil",
+    "question": "En FMS España 2020, Mr Ego le dice a Zasko: 'Porque eres Zasko y te creíste David Beckham, mi estilo libre, y el tuyo de libreta, _'",
+    "options": [
+      "unos critican la traición, y luego están estos fekas",
+      "unos confían en su don, y otros en sus dos muñecas",
+      "creo que ya hemos entendido por qué nadie te respeta",
+      "unos escribiendo la historia y otros frases completas"
+    ],
+    "answer": 1
   }, {
     "id": 26,
     "category": "campeon_subcampeon",
@@ -998,6 +1082,30 @@
     ],
     "answer": 0
   },{
+    "id": 93,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Quién paró la batalla casi un minuto entero después de responder: '¿Hablas de follarte a mi ex? Eso es lo que te mereces, tener que lamer donde yo me he corrido 80 veces'?",
+    "options": [
+      "Chuty",
+      "Zasko Master",
+      "Walls",
+      "Force"
+    ],
+    "answer": 1
+  },{
+    "id": 94,
+    "category": "quien_lo_hizo",
+    "difficulty": "medio",
+    "question": "¿Qué freestyler repitió exactamente la misma rima de 'Porque hoy estoy teniendo el mejor viaje de mi vida' en dos batallas distintas en un lapso de 6 meses?",
+    "options": [
+      "Sweet Pain",
+      "Gazir",
+      "Papo",
+      "Force"
+    ],
+    "answer": 3
+  },{
     "id": 96,
     "category": "quien_lo_hizo",
     "difficulty": "dificil",
@@ -1277,7 +1385,7 @@
     "id": 119,
     "category": "curiosidades",
     "difficulty": "medio",
-    "question": "¿Qué desafortunada situación sufrió Aczino en la RB Inter de Perú?",
+    "question": "¿Qué desafortunada situación sufrió Aczino en la RB Inter de Perú 2016?",
     "options": [
       "El público le lanzó una botella",
       "Fue descalificado por agredir a su rival",
@@ -1289,7 +1397,7 @@
     "id": 120,
     "category": "curiosidades",
     "difficulty": "medio",
-    "question": "¿Qué desafortunada situación sufrió Papo en la RB Inter de Perú?",
+    "question": "¿Qué desafortunada situación sufrió Papo en la RB Inter de Perú 2016?",
     "options": [
       "El público le lanzó una botella",
       "Fue descalificado por agredir a su rival",
@@ -1394,17 +1502,17 @@
     ],
     "answer": 1
   },{
-    "id": 241,
+    "id": 204,
     "category": "completar_rima",
-    "difficulty": "medio",
-    "question": "En la final de la FMS Inter 2022, Chuty le dijo a Mecha: '¿Los campeones no duran pa' siempre en el free?, _'",
+    "difficulty": "facil",
+    "question": "En FMS Argentina 2019, Trueno le dice a MKS: 'Ahora me doy de comer yo, porque los nenes crecen. ¿Cuál es el problema del MKS? _'",
     "options": [
-      "ya me morí mil veces, y mil veces renací",
-      "pero tú no eres campeón y serás el primero en morir",
-      "pues aquí me tienes, ¿ahora ya te crees que sí",
-      "los campeones no, pero las leyendas sí"
+      "que no sabe cuánto pesa porque va a romper la báscula cuando se pese",
+      "que quería comer salchicha y ya repitió 4 veces",
+      "que quiere comer más veces de lo que se merece",
+      "que por mucho que comas, el tamaño de tu carrera no crece"
     ],
-    "answer": 3
+    "answer": 2
   },{
     "id": 301,
     "category": "campeon_subcampeon",
@@ -1625,7 +1733,7 @@
     "id": 403,
     "category": "quien_lo_dijo",
     "difficulty": "facil",
-    "question": "¿Quién le dijo a El Menor:'Eri el heredero de un trono que no existe'?",
+    "question": "¿Quién le dijo a El Menor: 'Eri el heredero de un trono que no existe'?",
     "options": [
       "Nitro",
       "Kaiser",
@@ -1645,6 +1753,30 @@
       "Walls"
     ],
     "answer": 1
+  },{
+    "id": 405,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Papo, respecto a su minuto contra Cacha: 'Todos pensamos una rima, esa es la receta, pero nadie se escribe una canción completa'?",
+    "options": [
+      "Wos",
+      "Dtoke",
+      "Replik",
+      "Nacho"
+    ],
+    "answer": 1
+  },{
+    "id": 406,
+    "category": "quien_lo_dijo",
+    "difficulty": "facil",
+    "question": "¿Quién le dijo a Cacha, en FMS Argentina 2019: 'Dramaturgo, a tu dama la masturbo'?",
+    "options": [
+      "Trueno",
+      "Nacho",
+      "Dtoke",
+      "Papo"
+    ],
+    "answer": 0
   },{
     "id": 441,
     "category": "quien_lo_dijo",
@@ -1766,29 +1898,17 @@
     ],
     "answer": 1
   },{
-    "id": 541,
+    "id": 502,
     "category": "quien_lo_hizo",
-    "difficulty": "medio",
-    "question": "¿Quién paró la batalla casi un minuto entero después de responder: '¿Hablas de follarte a mi ex? Eso es lo que te mereces, tener que lamer donde yo me he corrido 80 veces'?",
+    "difficulty": "facil",
+    "question": "¿Quién sacó el dedo a Skone en el piedra, papel o tijera que decidía quién empezaba rapeando, y después le interrumpió cuando iba a empezar diciendo 'Arranco yo porque soy el local'?",
     "options": [
-      "Chuty",
-      "Zasko Master",
-      "Walls",
-      "Force"
+      "Nacho",
+      "Larrix",
+      "Klan",
+      "Jesse Pungaz"
     ],
     "answer": 1
-  },{
-    "id": 542,
-    "category": "quien_lo_hizo",
-    "difficulty": "medio",
-    "question": "¿Qué freestyler repitió exactamente la misma rima de 'Porque hoy estoy teniendo el mejor viaje de mi vida' en dos batallas distintas en un lapso de 6 meses?",
-    "options": [
-      "Sweet Pain",
-      "Gazir",
-      "Papo",
-      "Force"
-    ],
-    "answer": 3
   },{
     "id": 581,
     "category": "quien_lo_hizo",
@@ -1801,6 +1921,18 @@
       "Dtoke"
     ],
     "answer": 2
+  },{
+    "id": 582,
+    "category": "quien_lo_hizo",
+    "difficulty": "dificil",
+    "question": "¿A quién se le cortó el beat recién empezado su minuto y aun así terminó su minuto con total normalidad y siguiendo el tempo, en una batalla de BDM Deluxe 2018 contra Tiago PZK'?",
+    "options": [
+      "Papo",
+      "Teorema",
+      "Aczino",
+      "Chuty"
+    ],
+    "answer": 3
   },{
     "id": 601,
     "category": "curiosidades",
@@ -1849,6 +1981,18 @@
       "Skone"
     ],
     "answer": 2
+  },{
+    "id": 605,
+    "category": "curiosidades",
+    "difficulty": "facil",
+    "question": "¿A qué freestyler se le conoce como 'la bestia del hardcore'?",
+    "options": [
+      "Lobo Estepario",
+      "Klan",
+      "Rapder",
+      "Papo"
+    ],
+    "answer": 3
   },{
     "id": 641,
     "category": "curiosidades",
