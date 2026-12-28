@@ -59,6 +59,9 @@ body {
   min-height: 100dvh;
   padding: 16px;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
 }
 
 /* Apertura de cofre: fondo a pantalla completa sin marco ni padding del escenario */
@@ -1499,7 +1502,7 @@ button:disabled {
   gap: 6px;
   flex: 0 0 auto;
   width: 164px;
-  max-width: 48vw;
+  max-width: 46vw;
   box-sizing: border-box;
 }
 
@@ -1528,7 +1531,7 @@ button:disabled {
   height: auto;
 }
 
-/* Overlay centrado/ajustado dentro del botón para 1/50 y barra */
+/* Mismas coordenadas exactas en porcentaje para PC y móvil */
 .pass-overlay {
   position: absolute;
   left: 29%;
@@ -1540,11 +1543,12 @@ button:disabled {
   align-items: center;
   gap: 3px;
   pointer-events: none;
+  box-sizing: border-box;
 }
 
 .pass-level {
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: clamp(10px, 3vw, 12px);
   font-weight: 900;
   line-height: 1;
   color: #ffffff;
@@ -1563,21 +1567,6 @@ button:disabled {
   border: 1px solid rgba(17, 24, 39, 0.65);
   overflow: hidden;
   box-sizing: border-box;
-}
-
-@media (max-width: 520px) {
-  .pass-overlay {
-    left: 50%;
-    top: 59%;
-    transform: translate(-50%, -50%);
-    width: 44%;
-    gap: 2px;
-  }
-
-  .pass-progress-track {
-    width: 88%;
-    transform: translateX(-2px);
-  }
 }
 
 .pass-progress-track--lg {
