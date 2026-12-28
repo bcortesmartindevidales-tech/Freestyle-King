@@ -149,6 +149,12 @@ function getLocalDayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+function getLocalMonthKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  return `${y}-${m}`;
+}
+
 function isSundayLocal(date = new Date()) {
   return date.getDay() === 0;
 }
@@ -2178,13 +2184,16 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
 
   rapperPassRef = db.ref(`users/${socialUid}/rapperPass`);
   rapperPassListener = snap => {
+    const currentMonth = getLocalMonthKey();
     const cloudPass = snap.val();
     const localPass = loadRapperPassState(session);
-    const merged = cloudPass ? mergeRapperPassStates(localPass, cloudPass) : localPass;
+    const merged = cloudPass
+      ? mergeRapperPassStates(localPass, cloudPass, currentMonth)
+      : normalizeRapperPassState(localPass, currentMonth);
     try {
       localStorage.setItem(getPassStorageKey(session), JSON.stringify(merged));
     } catch {}
-    if (!cloudPass || JSON.stringify(cloudPass) !== JSON.stringify(merged)) {
+    if (!cloudPass || cloudPass.month !== currentMonth || JSON.stringify(cloudPass) !== JSON.stringify(merged)) {
       db.ref(`users/${socialUid}/rapperPass`).set(merged).catch(() => {});
     }
     renderRapperPassWidget();
@@ -3127,8 +3136,11 @@ btnAuthSubmit.onclick = async () => {
     localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(mergedStats));
     db.ref(`users/${account.uid}/stats`).set(mergedStats).catch(() => {});
 
+    const currentMonth = getLocalMonthKey();
     const localPass = loadRapperPassState(userSession);
-    const mergedPass = userData.rapperPass ? mergeRapperPassStates(localPass, userData.rapperPass) : localPass;
+    const mergedPass = userData.rapperPass
+      ? mergeRapperPassStates(localPass, userData.rapperPass, currentMonth)
+      : normalizeRapperPassState(localPass, currentMonth);
     localStorage.setItem(getPassStorageKey(userSession), JSON.stringify(mergedPass));
     db.ref(`users/${account.uid}/rapperPass`).set(mergedPass).catch(() => {});
 
@@ -3197,7 +3209,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
-    const freshPass = { answered: 0, claimedLevels: [] };
+    const freshPass = { month: getLocalMonthKey(), answered: 0, claimedLevels: [] };
     const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
     const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
@@ -4738,7 +4750,7 @@ function renderQuestion() {
   });
 }
 
-// ===== RAPPER PASS (50 niveles, 20 preguntas por nivel) =====
+// ===== RAPPER PASS (50 niveles, 20 preguntas por nivel, reinicio mensual el día 1 a las 0:00) =====
 const RAPPER_PASS_MAX_LEVEL = 50;
 const RAPPER_PASS_QUESTIONS_PER_LEVEL = 20;
 const RAPPER_PASS_STORAGE_KEY = "freestyle_king_rapper_pass_v1";
@@ -4803,36 +4815,42 @@ function getPassStorageKey(session = loadAuthSession()) {
   return `${RAPPER_PASS_STORAGE_KEY}_guest`;
 }
 
-function normalizeRapperPassState(parsed) {
+function normalizeRapperPassState(parsed, currentMonth = getLocalMonthKey()) {
+  if (!parsed || parsed.month !== currentMonth) {
+    return { month: currentMonth, answered: 0, claimedLevels: [] };
+  }
   const maxAnswered = RAPPER_PASS_MAX_LEVEL * RAPPER_PASS_QUESTIONS_PER_LEVEL;
   return {
+    month: currentMonth,
     answered: Math.max(0, Math.min(maxAnswered, Number(parsed?.answered) || 0)),
     claimedLevels: [...new Set((Array.isArray(parsed?.claimedLevels) ? parsed.claimedLevels : []).map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= RAPPER_PASS_MAX_LEVEL))],
   };
 }
 
-function mergeRapperPassStates(a, b) {
-  const na = normalizeRapperPassState(a);
-  const nb = normalizeRapperPassState(b);
+function mergeRapperPassStates(a, b, currentMonth = getLocalMonthKey()) {
+  const na = normalizeRapperPassState(a, currentMonth);
+  const nb = normalizeRapperPassState(b, currentMonth);
   return {
+    month: currentMonth,
     answered: Math.max(na.answered, nb.answered),
     claimedLevels: [...new Set([...na.claimedLevels, ...nb.claimedLevels])],
   };
 }
 
 function loadRapperPassState(session = loadAuthSession()) {
-  const fallback = { answered: 0, claimedLevels: [] };
+  const currentMonth = getLocalMonthKey();
+  const fallback = { month: currentMonth, answered: 0, claimedLevels: [] };
   try {
     const raw = localStorage.getItem(getPassStorageKey(session));
     if (!raw) return fallback;
-    return normalizeRapperPassState(JSON.parse(raw));
+    return normalizeRapperPassState(JSON.parse(raw), currentMonth);
   } catch {
     return fallback;
   }
 }
 
 function saveRapperPassState(state, session = loadAuthSession()) {
-  const normalized = normalizeRapperPassState(state);
+  const normalized = normalizeRapperPassState(state, getLocalMonthKey());
   try {
     localStorage.setItem(getPassStorageKey(session), JSON.stringify(normalized));
   } catch {}
