@@ -106,6 +106,28 @@ let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
 let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
+function shuffleArray(items) {
+  const arr = Array.isArray(items) ? items.slice() : [];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function buildShuffledOptions(question) {
+  const options = Array.isArray(question?.options) ? question.options : [];
+  const correctIndex = Number(question?.answer);
+  const entries = options.map((text, originalIndex) => ({
+    text,
+    originalIndex,
+    isCorrect: Number.isInteger(correctIndex)
+      ? originalIndex === correctIndex
+      : text === question?.answer,
+  }));
+  return shuffleArray(entries);
+}
+
 function applyImageWithFallback(imgEl, candidates) {
   if (!imgEl || !Array.isArray(candidates) || candidates.length === 0) return;
   let idx = 0;
@@ -3414,12 +3436,12 @@ function generateRoomCode(length = 6) {
 }
 
 function pickRandomQuestionIds(count) {
-  const pool = [...allQuestions].sort(() => Math.random() - 0.5);
+  const pool = shuffleArray(allQuestions);
   return pool.slice(0, Math.min(count, pool.length)).map(q => q.id);
 }
 
 function pickDisjointQuestionIdPairs(count) {
-  const pool = [...allQuestions].sort(() => Math.random() - 0.5);
+  const pool = shuffleArray(allQuestions);
   const half = Math.floor(pool.length / 2);
   const take = Math.min(count, half);
   const hostIds = pool.slice(0, take).map(q => q.id);
@@ -4195,7 +4217,7 @@ function renderClasicoQuestion(room, myProg, persistKey) {
   const box = document.getElementById("q-options");
   box.innerHTML = "";
   const optionButtons = [];
-  const correctIndex = Number(q.answer);
+  const shuffledOptions = buildShuffledOptions(q);
   let resolved = false;
 
   const finishQuestion = isCorrect => {
@@ -4223,17 +4245,20 @@ function renderClasicoQuestion(room, myProg, persistKey) {
     }, FEEDBACK_DELAY_MS);
   };
 
-  q.options.forEach((opt, i) => {
+  shuffledOptions.forEach(entry => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = opt;
+    btn.textContent = entry.text;
+    btn.dataset.correct = entry.isCorrect ? "1" : "0";
     btn.onclick = () => {
       if (resolved) return;
-      const isCorrect = i === correctIndex;
-      if (isCorrect) btn.classList.add("is-correct");
-      else {
+      const isCorrect = entry.isCorrect;
+      if (isCorrect) {
+        btn.classList.add("is-correct");
+      } else {
         btn.classList.add("is-wrong");
-        if (optionButtons[correctIndex]) optionButtons[correctIndex].classList.add("is-correct");
+        const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+        if (correctBtn) correctBtn.classList.add("is-correct");
       }
       finishQuestion(isCorrect);
     };
@@ -4242,7 +4267,8 @@ function renderClasicoQuestion(room, myProg, persistKey) {
   });
 
   startQuestionTimer(normDiff, () => {
-    if (optionButtons[correctIndex]) optionButtons[correctIndex].classList.add("is-correct");
+    const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+    if (correctBtn) correctBtn.classList.add("is-correct");
     finishQuestion(false);
   }, persistKey);
 }
@@ -4274,15 +4300,14 @@ function updateFlashRoundUI(room) {
   if (!q || !room) return;
   const round = room.roundState || {};
   const optionButtons = document.querySelectorAll("#q-options button");
-  const correctIndex = Number(q.answer);
 
   if (round.resolved) {
     clearQuestionTimer();
     clearPersistedQuestionTimer();
-    optionButtons.forEach((btn, i) => {
+    optionButtons.forEach(btn => {
       btn.disabled = true;
       btn.classList.remove("is-correct", "is-wrong");
-      if (i === correctIndex) btn.classList.add("is-correct");
+      if (btn.dataset.correct === "1") btn.classList.add("is-correct");
     });
 
     if (round.winner === "host") duelRoundInfoEl.textContent = `Punto para ${room.host?.name || "Host"}`;
@@ -4333,16 +4358,17 @@ function renderFlashQuestion(room, persistKey) {
   document.getElementById("q-text").textContent = q.question;
   const box = document.getElementById("q-options");
   box.innerHTML = "";
-  const correctIndex = Number(q.answer);
+  const shuffledOptions = buildShuffledOptions(q);
   const rivalRole = duelRole === "host" ? "guest" : "host";
 
-  q.options.forEach((opt, i) => {
+  shuffledOptions.forEach(entry => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = opt;
+    btn.textContent = entry.text;
+    btn.dataset.correct = entry.isCorrect ? "1" : "0";
     btn.onclick = () => {
       if (!roomRef || !duelRole) return;
-      const isCorrect = i === correctIndex;
+      const isCorrect = entry.isCorrect;
       bufferAnswerReward(normDiff, normCat, isCorrect, "flash");
       clearPersistedQuestionTimer();
 
@@ -4351,7 +4377,7 @@ function renderFlashQuestion(room, persistKey) {
         if (state.resolved) return state;
 
         state.attempts = state.attempts || {};
-        state.attempts[duelRole] = { option: i, correct: isCorrect };
+        state.attempts[duelRole] = { option: entry.originalIndex, correct: isCorrect };
         state.resolved = true;
         state.winner = isCorrect ? duelRole : rivalRole;
         return state;
@@ -4419,12 +4445,10 @@ function handleTandaRoomUpdate(room) {
   } else if (bothAnswered) {
     clearQuestionTimer();
     clearPersistedQuestionTimer();
-    const q = getTandaQuestionForRole(room, duelRole, shotIndex);
-    const correctIndex = Number(q?.answer);
     const optionButtons = document.querySelectorAll("#q-options button");
-    optionButtons.forEach((btn, i) => {
+    optionButtons.forEach(btn => {
       btn.disabled = true;
-      if (i === correctIndex) btn.classList.add("is-correct");
+      if (btn.dataset.correct === "1") btn.classList.add("is-correct");
     });
 
     const hostCorrect = Boolean(hostShot.correct);
@@ -4533,7 +4557,8 @@ function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKe
 
   const box = document.getElementById("q-options");
   box.innerHTML = "";
-  const correctIndex = Number(q.answer);
+  const optionButtons = [];
+  const shuffledOptions = buildShuffledOptions(q);
   let shotSubmitted = false;
 
   const submitShot = async isCorrect => {
@@ -4541,6 +4566,7 @@ function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKe
     shotSubmitted = true;
     clearQuestionTimer();
     clearPersistedQuestionTimer();
+    optionButtons.forEach(b => { b.disabled = true; });
     bufferAnswerReward(normDiff, normCat, isCorrect, "tanda");
 
     if (isCorrect) {
@@ -4549,20 +4575,32 @@ function renderTandaQuestion(room, shotIndex, maxShots, isSuddenDeath, persistKe
     await roomRef.child(`shots/${shotIndex}/${duelRole}`).set({ correct: isCorrect });
   };
 
-  q.options.forEach((opt, i) => {
+  shuffledOptions.forEach(entry => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = opt;
+    btn.textContent = entry.text;
+    btn.dataset.correct = entry.isCorrect ? "1" : "0";
     btn.onclick = () => {
       if (shotSubmitted) return;
-      const isCorrect = i === correctIndex;
-      btn.classList.add(isCorrect ? "is-correct" : "is-wrong");
+      const isCorrect = entry.isCorrect;
+      if (isCorrect) {
+        btn.classList.add("is-correct");
+      } else {
+        btn.classList.add("is-wrong");
+        const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+        if (correctBtn) correctBtn.classList.add("is-correct");
+      }
       submitShot(isCorrect);
     };
+    optionButtons.push(btn);
     box.appendChild(btn);
   });
 
-  startQuestionTimer(normDiff, () => submitShot(false), persistKey);
+  startQuestionTimer(normDiff, () => {
+    const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+    if (correctBtn) correctBtn.classList.add("is-correct");
+    submitShot(false);
+  }, persistKey);
 }
 
 // --- Setup y juego en solitario ---
@@ -4609,7 +4647,7 @@ startBtn.onclick = () => {
     pool = [...allQuestions];
   }
 
-  sessionQuestions = [...pool].sort(() => Math.random() - 0.5).slice(0, selectedCount);
+  sessionQuestions = shuffleArray(pool).slice(0, selectedCount);
   index = 0;
   correctCount = 0;
   resetPendingMatchState("solo", 1);
@@ -4643,7 +4681,7 @@ function renderQuestion() {
   box.innerHTML = "";
 
   const optionButtons = [];
-  const correctIndex = Number(q.answer);
+  const shuffledOptions = buildShuffledOptions(q);
   let questionResolved = false;
 
   const scheduleNextQuestion = () => {
@@ -4654,17 +4692,18 @@ function renderQuestion() {
     }, FEEDBACK_DELAY_MS);
   };
 
-  q.options.forEach((opt, i) => {
+  shuffledOptions.forEach(entry => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = opt;
+    btn.textContent = entry.text;
+    btn.dataset.correct = entry.isCorrect ? "1" : "0";
     btn.onclick = () => {
       if (questionResolved) return;
       questionResolved = true;
       clearQuestionTimer();
       optionButtons.forEach(b => { b.disabled = true; });
 
-      const isCorrect = i === correctIndex;
+      const isCorrect = entry.isCorrect;
       bufferAnswerReward(normDiff, normCat, isCorrect, "solo");
 
       if (isCorrect) {
@@ -4672,8 +4711,9 @@ function renderQuestion() {
         btn.classList.add("is-correct");
       } else {
         btn.classList.add("is-wrong");
-        if (optionButtons[correctIndex]) {
-          optionButtons[correctIndex].classList.add("is-correct");
+        const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+        if (correctBtn) {
+          correctBtn.classList.add("is-correct");
         }
       }
 
@@ -4688,8 +4728,9 @@ function renderQuestion() {
     questionResolved = true;
     optionButtons.forEach(b => { b.disabled = true; });
 
-    if (optionButtons[correctIndex]) {
-      optionButtons[correctIndex].classList.add("is-correct");
+    const correctBtn = optionButtons.find(b => b.dataset.correct === "1");
+    if (correctBtn) {
+      correctBtn.classList.add("is-correct");
     }
 
     bufferAnswerReward(normDiff, normCat, false, "solo");
