@@ -696,7 +696,7 @@ const DUEL_MODE_LABELS = {
   tanda: "Tanda",
 };
 
-// ===== SISTEMA DE MEDALLAS (12 niveles + 5 categorías) =====
+// ===== SISTEMA DE MEDALLAS (12 niveles + 8 categorías desde umbrales_medallas.XLSX) =====
 const MEDAL_TIERS = [
   { key: "cobre", label: "Cobre", image: "medalla_cobre.png" },
   { key: "cuarzo", label: "Cuarzo", image: "medalla_cuarzo.png" },
@@ -716,27 +716,42 @@ const MEDAL_CATEGORIES = [
   {
     key: "streak",
     title: "Racha de aciertos",
-    thresholds: [5, 10, 15, 25, 40, 60, 85, 115, 150, 200, 300, 500],
+    thresholds: [5, 10, 15, 22, 30, 40, 55, 70, 90, 115, 150, 200],
   },
   {
     key: "daysStreak",
-    title: "Días jugando seguidos",
-    thresholds: [2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 180],
+    title: "Racha de días jugando",
+    thresholds: [4, 7, 14, 21, 30, 45, 60, 90, 120, 180, 270, 365],
   },
   {
     key: "questions",
-    title: "Preguntas respondidas",
-    thresholds: [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000, 15000, 25000, 50000],
+    title: "Respuestas totales",
+    thresholds: [50, 200, 600, 1500, 3500, 8000, 18000, 40000, 90000, 200000, 450000, 1000000],
   },
   {
     key: "correct",
     title: "Respuestas correctas",
-    thresholds: [75, 180, 380, 750, 1500, 2600, 3800, 5600, 7500, 11000, 18000, 35000],
+    thresholds: [25, 120, 400, 1000, 2500, 6000, 13000, 28000, 65000, 140000, 330000, 750000],
   },
   {
     key: "hardCorrect",
     title: "Aciertos en difícil",
-    thresholds: [10, 25, 50, 100, 200, 350, 550, 800, 1200, 2000, 3500, 6000],
+    thresholds: [5, 25, 80, 200, 500, 1200, 2800, 6500, 15000, 35000, 80000, 200000],
+  },
+  {
+    key: "chestsOpened",
+    title: "Cofres abiertos",
+    thresholds: [3, 8, 18, 35, 60, 95, 140, 200, 280, 400, 600, 1000],
+  },
+  {
+    key: "cardsCollected",
+    title: "Cartas conseguidas",
+    thresholds: [1, 3, 6, 10, 15, 22, 30, 40, 52, 65, 76, 85],
+  },
+  {
+    key: "rapperPassCompleted",
+    title: "Rapper Pass completados",
+    thresholds: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
   },
 ];
 
@@ -757,13 +772,27 @@ function getMedalsStorageKey(session = loadAuthSession()) {
   return `${MEDALS_STORAGE_KEY}_guest`;
 }
 
-function getMedalMetricValues(stats = loadStats()) {
+function getRapperPassCompletedCount(session = loadAuthSession()) {
+  const state = loadRapperPassState(session);
+  const completedMonths = Array.isArray(state?.completedMonths) ? state.completedMonths : [];
+  const monthSet = new Set(completedMonths.filter(Boolean));
+  if (getPassUnlockedLevel(state?.answered) >= RAPPER_PASS_MAX_LEVEL && state?.month) {
+    monthSet.add(state.month);
+  }
+  return monthSet.size;
+}
+
+function getMedalMetricValues(stats = loadStats(), session = loadAuthSession()) {
+  const cardsCount = Array.isArray(cardsCache) ? cardsCache.length : 0;
   return {
     streak: Math.max(Number(stats?.bestStreak) || 0, Number(stats?.streak) || 0),
     daysStreak: Math.max(Number(stats?.bestDaysStreak) || 0, Number(stats?.daysStreak) || 0),
     questions: Number(stats?.total) || 0,
     correct: Number(stats?.correct) || 0,
     hardCorrect: Number(stats?.byDifficulty?.dificil?.correct) || 0,
+    chestsOpened: Math.max(Number(stats?.chestsOpened) || 0, 0),
+    cardsCollected: Math.max(Number(stats?.cardsCollected) || 0, cardsCount),
+    rapperPassCompleted: Math.max(Number(stats?.rapperPassCompleted) || 0, getRapperPassCompletedCount(session)),
   };
 }
 
@@ -802,7 +831,7 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
 
 function syncMedalsFromProgress(session = loadAuthSession()) {
   const stats = loadStats(session);
-  const metrics = getMedalMetricValues(stats);
+  const metrics = getMedalMetricValues(stats, session);
   const nextState = createEmptyMedalsState();
 
   MEDAL_CATEGORIES.forEach(cat => {
@@ -1272,6 +1301,19 @@ function grantCurrencyReward(goldDelta = 0, capsDelta = 0) {
   });
 }
 
+function incrementChestsOpenedStat(delta = 1) {
+  const stats = loadStats();
+  stats.chestsOpened = (Number(stats.chestsOpened) || 0) + (Number(delta) || 0);
+  saveStats(stats);
+}
+
+function syncCardsCountStat(session = loadAuthSession()) {
+  const stats = loadStats(session);
+  const count = Array.isArray(cardsCache) ? cardsCache.length : 0;
+  stats.cardsCollected = Math.max(Number(stats.cardsCollected) || 0, count);
+  saveStats(stats);
+}
+
 function addChestToInventory(chestId) {
   const session = loadAuthSession();
   chestsCache[chestId] = (Number(chestsCache[chestId]) || 0) + 1;
@@ -1293,7 +1335,7 @@ function addCardToInventory(cardEntry) {
   if (db && session && !session.guest && session.uid) {
     db.ref(`users/${session.uid}/cards`).set(cardsCache).catch(() => {});
   }
-  syncMedalsFromProgress(session);
+  syncCardsCountStat(session);
 }
 
 function createPriceButtonContent(amount, currencyType = "coins") {
@@ -1682,6 +1724,8 @@ function claimChestRewardAndReturn() {
     return;
   }
 
+  incrementChestsOpenedStat(1);
+
   if (pendingChestReward.type === "resources") {
     grantCurrencyReward(pendingChestReward.gold, pendingChestReward.caps);
     if (pendingChestReward.bonusCard) {
@@ -1960,6 +2004,9 @@ function createEmptyStats() {
     bestStreak: 0,
     daysStreak: 0,
     bestDaysStreak: 0,
+    chestsOpened: 0,
+    cardsCollected: 0,
+    rapperPassCompleted: 0,
     lastPlayedDay: "",
     solo: { total: 0, correct: 0 },
     duel: { played: 0, wins: 0, byMode: byDuelMode },
@@ -1978,6 +2025,9 @@ function normalizeStats(parsed) {
   base.bestStreak = Math.max(base.streak, Number(parsed?.bestStreak) || 0);
   base.daysStreak = Math.max(0, Number(parsed?.daysStreak) || 0);
   base.bestDaysStreak = Math.max(base.daysStreak, Number(parsed?.bestDaysStreak) || 0);
+  base.chestsOpened = Math.max(0, Number(parsed?.chestsOpened) || 0);
+  base.cardsCollected = Math.max(0, Number(parsed?.cardsCollected) || 0);
+  base.rapperPassCompleted = Math.max(0, Number(parsed?.rapperPassCompleted) || 0);
   base.lastPlayedDay = typeof parsed?.lastPlayedDay === "string" ? parsed.lastPlayedDay : "";
 
   base.solo = {
@@ -2022,6 +2072,9 @@ function mergeStats(a, b) {
   merged.streak = Math.max(na.streak, nb.streak);
   merged.bestStreak = Math.max(na.bestStreak, nb.bestStreak, merged.streak);
   merged.bestDaysStreak = Math.max(na.bestDaysStreak, nb.bestDaysStreak, na.daysStreak, nb.daysStreak);
+  merged.chestsOpened = Math.max(na.chestsOpened, nb.chestsOpened);
+  merged.cardsCollected = Math.max(na.cardsCollected, nb.cardsCollected);
+  merged.rapperPassCompleted = Math.max(na.rapperPassCompleted, nb.rapperPassCompleted);
   if (na.lastPlayedDay && nb.lastPlayedDay) {
     merged.lastPlayedDay = na.lastPlayedDay >= nb.lastPlayedDay ? na.lastPlayedDay : nb.lastPlayedDay;
     merged.daysStreak = na.lastPlayedDay >= nb.lastPlayedDay ? na.daysStreak : nb.daysStreak;
@@ -2411,7 +2464,7 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
   chestsCache = loadLocalChests(session);
   cardsCache = loadLocalCards(session);
   applyTestGoldSeedOnce(session);
-  syncMedalsFromProgress(session);
+  syncCardsCountStat(session);
   renderCurrencyBar();
   renderRapperPassWidget();
 
@@ -2447,6 +2500,8 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     const cloudStats = snap.val();
     const localStats = loadStats(session);
     const merged = cloudStats ? mergeStats(localStats, cloudStats) : localStats;
+    merged.cardsCollected = Math.max(merged.cardsCollected, Array.isArray(cardsCache) ? cardsCache.length : 0);
+    merged.rapperPassCompleted = Math.max(merged.rapperPassCompleted, getRapperPassCompletedCount(session));
     try {
       localStorage.setItem(getStatsStorageKeyForSession(session), JSON.stringify(merged));
     } catch {}
@@ -2477,6 +2532,7 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     if (!cloudPass || cloudPass.month !== currentMonth || JSON.stringify(cloudPass) !== JSON.stringify(merged)) {
       db.ref(`users/${socialUid}/rapperPass`).set(merged).catch(() => {});
     }
+    syncMedalsFromProgress(session);
     renderRapperPassWidget();
     if (screens.rapperPass && !screens.rapperPass.classList.contains("hidden")) {
       renderRapperPassScreen();
@@ -3370,7 +3426,7 @@ btnConfirmInitialUsername.onclick = () => {
   chestsCache = loadLocalChests(guestSession);
   cardsCache = loadLocalCards(guestSession);
   applyTestGoldSeedOnce(guestSession);
-  syncMedalsFromProgress(guestSession);
+  syncCardsCountStat(guestSession);
   renderCurrencyBar();
   renderRapperPassWidget();
   inputInitialUsername.value = "";
@@ -3418,10 +3474,10 @@ btnAuthSubmit.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, displayUsername);
 
-    const localStats = loadStats(userSession);
-    const mergedStats = userData.stats ? mergeStats(localStats, userData.stats) : localStats;
-    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(mergedStats));
-    db.ref(`users/${account.uid}/stats`).set(mergedStats).catch(() => {});
+    if (Array.isArray(userData.cards)) {
+      cardsCache = userData.cards;
+      localStorage.setItem(getCardsStorageKeyForSession(userSession), JSON.stringify(cardsCache));
+    }
 
     const currentMonth = getLocalMonthKey();
     const localPass = loadRapperPassState(userSession);
@@ -3430,6 +3486,13 @@ btnAuthSubmit.onclick = async () => {
       : normalizeRapperPassState(localPass, currentMonth);
     localStorage.setItem(getPassStorageKey(userSession), JSON.stringify(mergedPass));
     db.ref(`users/${account.uid}/rapperPass`).set(mergedPass).catch(() => {});
+
+    const localStats = loadStats(userSession);
+    const mergedStats = userData.stats ? mergeStats(localStats, userData.stats) : localStats;
+    mergedStats.cardsCollected = Math.max(mergedStats.cardsCollected, cardsCache.length);
+    mergedStats.rapperPassCompleted = Math.max(mergedStats.rapperPassCompleted, getRapperPassCompletedCount(userSession));
+    localStorage.setItem(getStatsStorageKeyForSession(userSession), JSON.stringify(mergedStats));
+    db.ref(`users/${account.uid}/stats`).set(mergedStats).catch(() => {});
 
     const today = getLocalDayKey();
     const localDaily = loadDailyChestState(userSession);
@@ -3451,11 +3514,6 @@ btnAuthSubmit.onclick = async () => {
     if (userData.chests && typeof userData.chests === "object") {
       chestsCache = userData.chests;
       localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
-    }
-
-    if (Array.isArray(userData.cards)) {
-      cardsCache = userData.cards;
-      localStorage.setItem(getCardsStorageKeyForSession(userSession), JSON.stringify(cardsCache));
     }
 
     setupSocialSubscriptions(userSession);
@@ -3496,7 +3554,7 @@ btnRegisterConfirm.onclick = async () => {
     const uid = generateImmutableUserId();
     const passwordHash = await hashPassword(password);
     const freshStats = createEmptyStats();
-    const freshPass = { month: getLocalMonthKey(), answered: 0, claimedLevels: [] };
+    const freshPass = { month: getLocalMonthKey(), answered: 0, claimedLevels: [], completedMonths: [] };
     const freshCurrencies = { coins: TEST_GOLD_SEED_AMOUNT, caps: 0 };
     const freshDaily = { date: getLocalDayKey(), soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
 
@@ -5109,14 +5167,22 @@ function getPassStorageKey(session = loadAuthSession()) {
 }
 
 function normalizeRapperPassState(parsed, currentMonth = getLocalMonthKey()) {
+  const baseCompleted = Array.isArray(parsed?.completedMonths)
+    ? [...new Set(parsed.completedMonths.filter(Boolean))]
+    : [];
   if (!parsed || parsed.month !== currentMonth) {
-    return { month: currentMonth, answered: 0, claimedLevels: [] };
+    return { month: currentMonth, answered: 0, claimedLevels: [], completedMonths: baseCompleted };
   }
   const maxAnswered = RAPPER_PASS_MAX_LEVEL * RAPPER_PASS_QUESTIONS_PER_LEVEL;
+  const answered = Math.max(0, Math.min(maxAnswered, Number(parsed?.answered) || 0));
+  if (answered >= maxAnswered && !baseCompleted.includes(currentMonth)) {
+    baseCompleted.push(currentMonth);
+  }
   return {
     month: currentMonth,
-    answered: Math.max(0, Math.min(maxAnswered, Number(parsed?.answered) || 0)),
+    answered,
     claimedLevels: [...new Set((Array.isArray(parsed?.claimedLevels) ? parsed.claimedLevels : []).map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= RAPPER_PASS_MAX_LEVEL))],
+    completedMonths: baseCompleted,
   };
 }
 
@@ -5127,12 +5193,13 @@ function mergeRapperPassStates(a, b, currentMonth = getLocalMonthKey()) {
     month: currentMonth,
     answered: Math.max(na.answered, nb.answered),
     claimedLevels: [...new Set([...na.claimedLevels, ...nb.claimedLevels])],
+    completedMonths: [...new Set([...(na.completedMonths || []), ...(nb.completedMonths || [])])],
   };
 }
 
 function loadRapperPassState(session = loadAuthSession()) {
   const currentMonth = getLocalMonthKey();
-  const fallback = { month: currentMonth, answered: 0, claimedLevels: [] };
+  const fallback = { month: currentMonth, answered: 0, claimedLevels: [], completedMonths: [] };
   try {
     const raw = localStorage.getItem(getPassStorageKey(session));
     if (!raw) return fallback;
@@ -5149,6 +5216,14 @@ function saveRapperPassState(state, session = loadAuthSession()) {
   } catch {}
   if (db && session && !session.guest && session.uid) {
     db.ref(`users/${session.uid}/rapperPass`).set(normalized).catch(() => {});
+  }
+  const stats = loadStats(session);
+  const completedCount = getRapperPassCompletedCount(session);
+  if (completedCount > (Number(stats.rapperPassCompleted) || 0)) {
+    stats.rapperPassCompleted = completedCount;
+    saveStats(stats);
+  } else {
+    syncMedalsFromProgress(session);
   }
   return normalized;
 }
