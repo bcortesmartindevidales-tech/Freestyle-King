@@ -103,10 +103,12 @@ let pendingMatchState = createEmptyPendingMatchState();
 let lastRewardsRenderedKey = null;
 let pendingExitAction = null;
 
-// Cofres diarios (0:00 local)
+// Cofres diarios (0:00 local) y cola de medallas recién desbloqueadas
 let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
 let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
+let pendingMedalUnlockQueue = [];
+let activeMedalUnlockEntry = null;
 
 function shuffleArray(items) {
   const arr = Array.isArray(items) ? items.slice() : [];
@@ -772,6 +774,27 @@ function getMedalsStorageKey(session = loadAuthSession()) {
   return `${MEDALS_STORAGE_KEY}_guest`;
 }
 
+function loadLocalMedalsState(session = loadAuthSession()) {
+  try {
+    const raw = localStorage.getItem(getMedalsStorageKey(session));
+    if (!raw) return createEmptyMedalsState();
+    const parsed = JSON.parse(raw);
+    const next = createEmptyMedalsState();
+    MEDAL_CATEGORIES.forEach(cat => {
+      const entry = parsed?.byCategory?.[cat.key];
+      if (entry && typeof entry === "object") {
+        next.byCategory[cat.key] = {
+          tierIndex: Math.max(-1, Math.min(MEDAL_TIERS.length - 1, Number(entry.tierIndex) || -1)),
+          value: Math.max(0, Number(entry.value) || 0),
+        };
+      }
+    });
+    return next;
+  } catch {
+    return createEmptyMedalsState();
+  }
+}
+
 function getRapperPassCompletedCount(session = loadAuthSession()) {
   const state = loadRapperPassState(session);
   const completedMonths = Array.isArray(state?.completedMonths) ? state.completedMonths : [];
@@ -829,17 +852,37 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
   };
 }
 
-function syncMedalsFromProgress(session = loadAuthSession()) {
+function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
+  const { queueUnlocks = false } = options;
+  const prevState = loadLocalMedalsState(session);
   const stats = loadStats(session);
   const metrics = getMedalMetricValues(stats, session);
   const nextState = createEmptyMedalsState();
+  const newlyUnlocked = [];
 
   MEDAL_CATEGORIES.forEach(cat => {
     const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+    const prevTierIndex = Number(prevState?.byCategory?.[cat.key]?.tierIndex);
+    const safePrevTierIndex = Number.isFinite(prevTierIndex) ? prevTierIndex : -1;
+
     nextState.byCategory[cat.key] = {
       tierIndex: prog.tierIndex,
       value: prog.value,
     };
+
+    if (queueUnlocks && prog.tierIndex > safePrevTierIndex) {
+      for (let t = safePrevTierIndex + 1; t <= prog.tierIndex; t++) {
+        const tier = MEDAL_TIERS[t];
+        if (tier) {
+          newlyUnlocked.push({
+            categoryKey: cat.key,
+            categoryTitle: cat.title,
+            tierIndex: t,
+            tier,
+          });
+        }
+      }
+    }
   });
 
   medalsCache = nextState;
@@ -853,7 +896,52 @@ function syncMedalsFromProgress(session = loadAuthSession()) {
     }).filter(Boolean);
     db.ref(`users/${session.uid}/medals`).set(unlockedList).catch(() => {});
   }
+
+  if (newlyUnlocked.length > 0) {
+    pendingMedalUnlockQueue.push(...newlyUnlocked);
+  }
+
   return nextState;
+}
+
+function startNextMedalUnlockFromQueue() {
+  if (!Array.isArray(pendingMedalUnlockQueue) || pendingMedalUnlockQueue.length === 0) {
+    activeMedalUnlockEntry = null;
+    return false;
+  }
+
+  const nextEntry = pendingMedalUnlockQueue.shift();
+  activeMedalUnlockEntry = nextEntry;
+
+  const imgEl = document.getElementById("medal-unlock-img");
+  const catEl = document.getElementById("medal-unlock-category");
+  const hintEl = document.getElementById("medal-unlock-hint");
+
+  if (imgEl) {
+    imgEl.style.animation = "none";
+    void imgEl.offsetWidth;
+    imgEl.src = nextEntry.tier.image;
+    imgEl.alt = `Medalla ${nextEntry.tier.label}`;
+    imgEl.style.animation = "";
+  }
+  if (catEl) {
+    catEl.textContent = nextEntry.categoryTitle;
+  }
+  if (hintEl) {
+    hintEl.textContent = pendingMedalUnlockQueue.length > 0
+      ? "Toca la pantalla para ver la siguiente medalla"
+      : "Toca la pantalla para continuar";
+  }
+
+  showScreen("medalUnlock");
+  return true;
+}
+
+function handleMedalUnlockTap(e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  if (startNextMedalUnlockFromQueue()) return;
+  activeMedalUnlockEntry = null;
+  showScreen("home");
 }
 
 function renderMedalsScreen() {
@@ -942,6 +1030,7 @@ const screens = {
   rapperPass: document.getElementById("screen-rapper-pass"),
   shop: document.getElementById("screen-shop"),
   chestOpening: document.getElementById("screen-chest-opening"),
+  medalUnlock: document.getElementById("screen-medal-unlock"),
   profile: document.getElementById("screen-profile"),
   friends: document.getElementById("screen-friends"),
   duelLobby: document.getElementById("screen-1v1"),
@@ -969,7 +1058,7 @@ const currencyCapsValueEl = document.getElementById("currency-caps-value");
 const shopChestsGridEl = document.getElementById("shop-chests-grid");
 const shopFeedbackEl = document.getElementById("shop-feedback");
 
-// Apertura de cofre
+// Apertura de cofre y medallas
 const chestOpeningSceneEl = document.getElementById("chest-opening-scene");
 const chestOpeningBgEl = document.getElementById("chest-opening-bg");
 const chestOpeningParticlesEl = document.getElementById("chest-opening-particles");
@@ -977,6 +1066,7 @@ const chestOpeningImgEl = document.getElementById("chest-opening-img");
 const chestIdleHintEl = document.getElementById("chest-idle-hint");
 const chestRewardDisplayEl = document.getElementById("chest-reward-display");
 const chestCardClaimHitEl = document.getElementById("chest-card-claim-hit");
+const medalUnlockSceneEl = document.getElementById("medal-unlock-scene");
 
 const modalBuyChestEl = document.getElementById("modal-buy-chest");
 const buyChestTitleEl = document.getElementById("buy-chest-title");
@@ -1815,6 +1905,10 @@ if (chestOpeningSceneEl) {
   chestOpeningSceneEl.addEventListener("click", handleChestOpeningTap);
 }
 
+if (medalUnlockSceneEl) {
+  medalUnlockSceneEl.addEventListener("click", handleMedalUnlockTap);
+}
+
 if (chestRewardDisplayEl) {
   chestRewardDisplayEl.addEventListener("click", e => {
     e.stopPropagation();
@@ -2127,13 +2221,13 @@ function syncStatsToCloudIfRegistered(stats, session = loadAuthSession()) {
   db.ref(`users/${session.uid}/stats`).set(stats).catch(() => {});
 }
 
-function saveStats(stats) {
+function saveStats(stats, medalOptions = {}) {
   const session = loadAuthSession();
   const normalized = normalizeStats(stats);
   const key = getStatsStorageKeyForSession(session);
   localStorage.setItem(key, JSON.stringify(normalized));
   syncStatsToCloudIfRegistered(normalized, session);
-  syncMedalsFromProgress(session);
+  syncMedalsFromProgress(session, medalOptions);
 }
 
 function recordPlayedDayStreak() {
@@ -2463,6 +2557,7 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
   currenciesCache = loadLocalCurrencies(session);
   chestsCache = loadLocalChests(session);
   cardsCache = loadLocalCards(session);
+  medalsCache = loadLocalMedalsState(session);
   applyTestGoldSeedOnce(session);
   syncCardsCountStat(session);
   renderCurrencyBar();
@@ -2515,6 +2610,9 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     if (screens.medals && !screens.medals.classList.contains("hidden")) {
       renderMedalsScreen();
     }
+    if (screens.profile && !screens.profile.classList.contains("hidden")) {
+      renderProfileScreen();
+    }
   };
   statsRef.on("value", statsListener);
 
@@ -2539,6 +2637,14 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     }
   };
   rapperPassRef.on("value", rapperPassListener);
+
+  medalsRef = db.ref(`users/${socialUid}/medals`);
+  medalsListener = () => {
+    if (screens.profile && !screens.profile.classList.contains("hidden")) {
+      renderProfileScreen();
+    }
+  };
+  medalsRef.on("value", medalsListener);
 
   dailyChestsRef = db.ref(`users/${socialUid}/dailyChests`);
   dailyChestsListener = snap => {
@@ -2961,6 +3067,44 @@ function renderFriendsList() {
   });
 }
 
+function renderProfileMedalsGrid(session = loadAuthSession()) {
+  if (!profileMedalsListEl) return;
+  profileMedalsListEl.innerHTML = "";
+
+  const stats = loadStats(session);
+  const metrics = getMedalMetricValues(stats, session);
+  const unlockedItems = [];
+
+  MEDAL_CATEGORIES.forEach(cat => {
+    const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+    if (prog.currentTier) {
+      unlockedItems.push({ cat, tier: prog.currentTier });
+    }
+  });
+
+  if (unlockedItems.length === 0) {
+    profileMedalsListEl.innerHTML = '<p class="muted">Aún no tienes medallas.</p>';
+    return;
+  }
+
+  unlockedItems.forEach(({ cat, tier }) => {
+    const item = document.createElement("div");
+    item.className = "profile-medal-item";
+
+    const img = document.createElement("img");
+    img.src = tier.image;
+    img.alt = `Medalla ${tier.label} · ${cat.title}`;
+    img.className = "profile-medal-img";
+
+    const label = document.createElement("span");
+    label.className = "profile-medal-label";
+    label.textContent = cat.title;
+
+    item.append(img, label);
+    profileMedalsListEl.appendChild(item);
+  });
+}
+
 async function renderProfileScreen() {
   const session = loadAuthSession();
   const name = getSavedUsername() || "Usuario";
@@ -2969,12 +3113,13 @@ async function renderProfileScreen() {
   if (!session || session.guest || !session.uid) {
     profileUidEl.textContent = "ID: Invitado";
     profileJoinedEl.textContent = "Sesión local sin fecha de registro";
-    profileMedalsListEl.innerHTML = '<p class="muted">Sin medallas todavía.</p>';
+    renderProfileMedalsGrid(session);
     return;
   }
 
   profileUidEl.textContent = `ID: ${session.uid}`;
   profileJoinedEl.textContent = "Se unió el --/--/----";
+  renderProfileMedalsGrid(session);
 
   if (db) {
     try {
@@ -2982,20 +3127,9 @@ async function renderProfileScreen() {
       const data = snap.val() || {};
       if (data.username) profileUsernameEl.textContent = data.username;
       profileJoinedEl.textContent = `Se unió el ${formatDateEs(data.createdAt)}`;
-      const medals = Array.isArray(data.medals) ? data.medals : Object.values(data.medals || {});
-      if (medals.length === 0) {
-        profileMedalsListEl.innerHTML = '<p class="muted">Aún no tienes medallas.</p>';
-      } else {
-        profileMedalsListEl.innerHTML = "";
-        medals.forEach(m => {
-          const badge = document.createElement("span");
-          badge.className = "medal-badge";
-          badge.textContent = typeof m === "string" ? m : (m?.name || "Medalla");
-          profileMedalsListEl.appendChild(badge);
-        });
-      }
+      renderProfileMedalsGrid(session);
     } catch {
-      profileMedalsListEl.innerHTML = '<p class="muted">No se pudieron cargar las medallas.</p>';
+      renderProfileMedalsGrid(session);
     }
   }
 }
@@ -3158,7 +3292,7 @@ function showScreen(name) {
   clearQuestionTimer();
   closeModals();
   if (stageShellEl) {
-    stageShellEl.classList.toggle("is-chest-fullscreen", name === "chestOpening");
+    stageShellEl.classList.toggle("is-chest-fullscreen", name === "chestOpening" || name === "medalUnlock");
   }
   Object.values(screens).forEach(el => {
     if (el) el.classList.add("hidden");
@@ -3170,6 +3304,9 @@ function showScreen(name) {
     updateUsernameUI();
     renderDailySoloChestsWidget();
     renderRapperPassWidget();
+    if (startNextMedalUnlockFromQueue()) {
+      return;
+    }
     if (autoOpenBasicChestOnHome) {
       autoOpenBasicChestOnHome = false;
       const basicChest = CHEST_CATALOG.find(c => c.id === "basico");
@@ -3256,10 +3393,12 @@ async function showResults() {
   document.getElementById("result-message").textContent = getResultMessage(percent);
   document.getElementById("result-score").textContent = `Respuestas correctas: ${formatNum(correctCount)}/${formatNum(total)}`;
 
+  const session = loadAuthSession();
+  syncMedalsFromProgress(session, { queueUnlocks: false });
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
+  syncMedalsFromProgress(session, { queueUnlocks: true });
 
   // Recompensa diaria sincronizada: 1 cofre básico por partida individual completada (hasta 4/día)
-  const session = loadAuthSession();
   const today = getLocalDayKey();
   const currentLocal = loadDailyChestState(session);
   let unlockedNow = false;
@@ -3425,6 +3564,7 @@ btnConfirmInitialUsername.onclick = () => {
   currenciesCache = loadLocalCurrencies(guestSession);
   chestsCache = loadLocalChests(guestSession);
   cardsCache = loadLocalCards(guestSession);
+  medalsCache = loadLocalMedalsState(guestSession);
   applyTestGoldSeedOnce(guestSession);
   syncCardsCountStat(guestSession);
   renderCurrencyBar();
@@ -3516,6 +3656,7 @@ btnAuthSubmit.onclick = async () => {
       localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
     }
 
+    syncMedalsFromProgress(userSession);
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -3592,6 +3733,7 @@ btnRegisterConfirm.onclick = async () => {
     currenciesCache = freshCurrencies;
     chestsCache = {};
     cardsCache = [];
+    medalsCache = createEmptyMedalsState();
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -3986,7 +4128,10 @@ function handleDuelFinishedRoom(room) {
 
   recordDuelMatchResult(mode, won);
 
+  const session = loadAuthSession();
+  syncMedalsFromProgress(session, { queueUnlocks: false });
   const rewards = commitPendingMatchRewards(`duel-${currentRoomCode}-${cycle}`, won, mode);
+  syncMedalsFromProgress(session, { queueUnlocks: true });
 
   soloResultsActionsEl.classList.add("hidden");
   duelResultsActionsEl.classList.remove("hidden");
