@@ -151,6 +151,11 @@ function getLocalDayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+function getPreviousLocalDayKey(date = new Date()) {
+  const prev = new Date(date.getFullYear(), date.getMonth(), date.getDate() - 1);
+  return getLocalDayKey(prev);
+}
+
 function getLocalMonthKey(date = new Date()) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -336,6 +341,7 @@ function commitPendingMatchRewards(finalKey, wonDuel = false, duelMode = null) {
     pendingMatchState.answers.forEach(a => {
       recordAnswer(a.normDiff, a.normCat, a.isCorrect, a.mode);
     });
+    recordPlayedDayStreak();
 
     if (isDuelSelfMatch) {
       pendingMatchState.gold = 0;
@@ -708,6 +714,16 @@ const MEDAL_TIERS = [
 
 const MEDAL_CATEGORIES = [
   {
+    key: "streak",
+    title: "Racha de aciertos",
+    thresholds: [5, 10, 15, 25, 40, 60, 85, 115, 150, 200, 300, 500],
+  },
+  {
+    key: "daysStreak",
+    title: "Días jugando seguidos",
+    thresholds: [2, 3, 5, 7, 10, 14, 21, 30, 45, 60, 90, 180],
+  },
+  {
     key: "questions",
     title: "Preguntas respondidas",
     thresholds: [100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000, 15000, 25000, 50000],
@@ -718,19 +734,9 @@ const MEDAL_CATEGORIES = [
     thresholds: [75, 180, 380, 750, 1500, 2600, 3800, 5600, 7500, 11000, 18000, 35000],
   },
   {
-    key: "duelWins",
-    title: "Duelos ganados",
-    thresholds: [3, 10, 20, 35, 55, 80, 110, 150, 200, 300, 500, 1000],
-  },
-  {
-    key: "cards",
-    title: "Cartas conseguidas",
-    thresholds: [2, 5, 10, 18, 30, 45, 65, 90, 125, 175, 250, 400],
-  },
-  {
-    key: "chests",
-    title: "Cofres abiertos",
-    thresholds: [3, 8, 18, 35, 60, 95, 140, 200, 280, 400, 600, 1000],
+    key: "hardCorrect",
+    title: "Aciertos en difícil",
+    thresholds: [10, 25, 50, 100, 200, 350, 550, 800, 1200, 2000, 3500, 6000],
   },
 ];
 
@@ -751,14 +757,13 @@ function getMedalsStorageKey(session = loadAuthSession()) {
   return `${MEDALS_STORAGE_KEY}_guest`;
 }
 
-function getMedalMetricValues(stats = loadStats(), cards = cardsCache, chests = chestsCache) {
-  const chestsOpened = Object.values(chests || {}).reduce((acc, n) => acc + (Number(n) || 0), 0);
+function getMedalMetricValues(stats = loadStats()) {
   return {
+    streak: Math.max(Number(stats?.bestStreak) || 0, Number(stats?.streak) || 0),
+    daysStreak: Math.max(Number(stats?.bestDaysStreak) || 0, Number(stats?.daysStreak) || 0),
     questions: Number(stats?.total) || 0,
     correct: Number(stats?.correct) || 0,
-    duelWins: Number(stats?.duel?.wins) || 0,
-    cards: Array.isArray(cards) ? cards.length : 0,
-    chests: chestsOpened,
+    hardCorrect: Number(stats?.byDifficulty?.dificil?.correct) || 0,
   };
 }
 
@@ -797,7 +802,7 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
 
 function syncMedalsFromProgress(session = loadAuthSession()) {
   const stats = loadStats(session);
-  const metrics = getMedalMetricValues(stats, cardsCache, chestsCache);
+  const metrics = getMedalMetricValues(stats);
   const nextState = createEmptyMedalsState();
 
   MEDAL_CATEGORIES.forEach(cat => {
@@ -828,7 +833,7 @@ function renderMedalsScreen() {
   container.innerHTML = "";
 
   const stats = loadStats();
-  const metrics = getMedalMetricValues(stats, cardsCache, chestsCache);
+  const metrics = getMedalMetricValues(stats);
 
   MEDAL_CATEGORIES.forEach(cat => {
     const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
@@ -1951,6 +1956,11 @@ function createEmptyStats() {
   return {
     total: 0,
     correct: 0,
+    streak: 0,
+    bestStreak: 0,
+    daysStreak: 0,
+    bestDaysStreak: 0,
+    lastPlayedDay: "",
     solo: { total: 0, correct: 0 },
     duel: { played: 0, wins: 0, byMode: byDuelMode },
     byDifficulty,
@@ -1964,6 +1974,11 @@ function normalizeStats(parsed) {
 
   base.total = Number(parsed?.total) || 0;
   base.correct = Number(parsed?.correct) || 0;
+  base.streak = Math.max(0, Number(parsed?.streak) || 0);
+  base.bestStreak = Math.max(base.streak, Number(parsed?.bestStreak) || 0);
+  base.daysStreak = Math.max(0, Number(parsed?.daysStreak) || 0);
+  base.bestDaysStreak = Math.max(base.daysStreak, Number(parsed?.bestDaysStreak) || 0);
+  base.lastPlayedDay = typeof parsed?.lastPlayedDay === "string" ? parsed.lastPlayedDay : "";
 
   base.solo = {
     total: Number(parsed?.solo?.total) || 0,
@@ -2004,6 +2019,16 @@ function mergeStats(a, b) {
 
   merged.total = Math.max(na.total, nb.total);
   merged.correct = Math.max(na.correct, nb.correct);
+  merged.streak = Math.max(na.streak, nb.streak);
+  merged.bestStreak = Math.max(na.bestStreak, nb.bestStreak, merged.streak);
+  merged.bestDaysStreak = Math.max(na.bestDaysStreak, nb.bestDaysStreak, na.daysStreak, nb.daysStreak);
+  if (na.lastPlayedDay && nb.lastPlayedDay) {
+    merged.lastPlayedDay = na.lastPlayedDay >= nb.lastPlayedDay ? na.lastPlayedDay : nb.lastPlayedDay;
+    merged.daysStreak = na.lastPlayedDay >= nb.lastPlayedDay ? na.daysStreak : nb.daysStreak;
+  } else {
+    merged.lastPlayedDay = na.lastPlayedDay || nb.lastPlayedDay;
+    merged.daysStreak = na.lastPlayedDay ? na.daysStreak : nb.daysStreak;
+  }
   merged.solo.total = Math.max(na.solo.total, nb.solo.total);
   merged.solo.correct = Math.max(na.solo.correct, nb.solo.correct);
   merged.duel.played = Math.max(na.duel.played, nb.duel.played);
@@ -2058,10 +2083,36 @@ function saveStats(stats) {
   syncMedalsFromProgress(session);
 }
 
+function recordPlayedDayStreak() {
+  const stats = loadStats();
+  const today = getLocalDayKey();
+  const yesterday = getPreviousLocalDayKey();
+
+  if (stats.lastPlayedDay === today) {
+    return;
+  }
+
+  if (stats.lastPlayedDay === yesterday) {
+    stats.daysStreak = (Number(stats.daysStreak) || 0) + 1;
+  } else {
+    stats.daysStreak = 1;
+  }
+
+  stats.lastPlayedDay = today;
+  stats.bestDaysStreak = Math.max(Number(stats.bestDaysStreak) || 0, stats.daysStreak);
+  saveStats(stats);
+}
+
 function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
   const stats = loadStats();
   stats.total += 1;
-  if (isCorrect) stats.correct += 1;
+  if (isCorrect) {
+    stats.correct += 1;
+    stats.streak = (Number(stats.streak) || 0) + 1;
+    stats.bestStreak = Math.max(Number(stats.bestStreak) || 0, stats.streak);
+  } else {
+    stats.streak = 0;
+  }
 
   if (mode === "solo") {
     stats.solo.total += 1;
@@ -2142,6 +2193,8 @@ function renderStats() {
       ["Respuestas totales:", formatNum(stats.total)],
       ["Respuestas correctas:", formatNum(stats.correct)],
       ["Porcentaje de acierto:", formatPercent(stats.correct, stats.total)],
+      ["Mejor racha de aciertos:", formatNum(stats.bestStreak)],
+      ["Racha de días jugando:", formatNum(stats.daysStreak)],
     ])
   );
 
