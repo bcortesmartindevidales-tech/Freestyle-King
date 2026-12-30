@@ -158,9 +158,6 @@ function showScreen(name) {
     updateUsernameUI();
     renderDailySoloChestsWidget();
     renderRapperPassWidget();
-    if (startNextMedalUnlockFromQueue()) {
-      return;
-    }
     if (autoOpenBasicChestOnHome) {
       autoOpenBasicChestOnHome = false;
       const basicChest = CHEST_CATALOG.find(c => c.id === "basico");
@@ -168,6 +165,9 @@ function showScreen(name) {
         startChestOpeningScreen(basicChest, "home");
         return;
       }
+    }
+    if (startNextMedalUnlockFromQueue({ targetScreen: "home", returnScreen: "home" })) {
+      return;
     }
   }
 
@@ -178,6 +178,9 @@ function showScreen(name) {
 
   if (name === "rapperPass") {
     renderRapperPassScreen();
+    if (startNextMedalUnlockFromQueue({ targetScreen: "rapperPass", returnScreen: "rapperPass" })) {
+      return;
+    }
   }
 
   if (name === "onboarding") {
@@ -192,6 +195,9 @@ function showScreen(name) {
     }
     renderCurrencyBar();
     renderShop();
+    if (startNextMedalUnlockFromQueue({ targetScreen: "shop", returnScreen: "shop" })) {
+      return;
+    }
   }
 
   if (name === "profile") {
@@ -250,7 +256,7 @@ async function showResults() {
   const session = loadAuthSession();
   syncMedalsFromProgress(session, { queueUnlocks: false });
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
-  syncMedalsFromProgress(session, { queueUnlocks: true });
+  syncMedalsFromProgress(session, { queueUnlocks: true, context: "match" });
 
   // Recompensa diaria sincronizada: 1 cofre básico por partida individual completada (hasta 4/día)
   const today = getLocalDayKey();
@@ -284,4 +290,3 @@ async function showResults() {
   showScreen("results");
   renderMatchRewardsBox(rewards.gold, rewards.caps);
 }
-

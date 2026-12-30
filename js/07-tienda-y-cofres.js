@@ -377,6 +377,7 @@ function claimChestRewardAndReturn() {
   clearChestOpenTimers();
   const targetScreen = returnScreenAfterChest || "shop";
   returnScreenAfterChest = "shop";
+  const session = loadAuthSession();
 
   if (!pendingChestReward) {
     activeOpeningChest = null;
@@ -399,6 +400,8 @@ function claimChestRewardAndReturn() {
   } else {
     addCardToInventory(pendingChestReward);
   }
+
+  syncMedalsFromProgress(session, { queueUnlocks: true, context: "reward" });
 
   if (shopFeedbackEl) {
     shopFeedbackEl.textContent = "";
@@ -524,4 +527,3 @@ if (btnCancelBuyChestEl) {
     pendingBuyChest = null;
   };
 }
-

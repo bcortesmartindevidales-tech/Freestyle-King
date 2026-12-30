@@ -58,6 +58,7 @@ const MEDAL_CATEGORIES = [
 ];
 
 let medalsCache = createEmptyMedalsState();
+let medalUnlockReturnScreen = "home";
 
 function createEmptyMedalsState() {
   const byCategory = {};
@@ -152,8 +153,24 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
   };
 }
 
+function getDefaultMedalContextForCategory(categoryKey) {
+  if (categoryKey === "chestsOpened" || categoryKey === "cardsCollected") {
+    return "reward";
+  }
+  if (
+    categoryKey === "streak" ||
+    categoryKey === "daysStreak" ||
+    categoryKey === "questions" ||
+    categoryKey === "correct" ||
+    categoryKey === "hardCorrect"
+  ) {
+    return "match";
+  }
+  return "any";
+}
+
 function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
-  const { queueUnlocks = false } = options;
+  const { queueUnlocks = false, context = null } = options;
   const prevState = loadLocalMedalsState(session);
   const stats = loadStats(session);
   const metrics = getMedalMetricValues(stats, session);
@@ -171,6 +188,7 @@ function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
     };
 
     if (queueUnlocks && prog.tierIndex > safePrevTierIndex) {
+      const entryContext = context || getDefaultMedalContextForCategory(cat.key);
       for (let t = safePrevTierIndex + 1; t <= prog.tierIndex; t++) {
         const tier = MEDAL_TIERS[t];
         if (tier) {
@@ -179,6 +197,7 @@ function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
             categoryTitle: cat.title,
             tierIndex: t,
             tier,
+            context: entryContext,
           });
         }
       }
@@ -198,20 +217,79 @@ function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
   }
 
   if (newlyUnlocked.length > 0) {
-    pendingMedalUnlockQueue.push(...newlyUnlocked);
+    if (!Array.isArray(pendingMedalUnlockQueue)) {
+      pendingMedalUnlockQueue = [];
+    }
+    newlyUnlocked.forEach(item => {
+      const duplicate = pendingMedalUnlockQueue.some(
+        existing => existing.categoryKey === item.categoryKey && existing.tierIndex === item.tierIndex
+      );
+      if (!duplicate) {
+        pendingMedalUnlockQueue.push(item);
+      }
+    });
   }
 
   return nextState;
 }
 
-function startNextMedalUnlockFromQueue() {
+function hasPendingMedalUnlocksForScreen(screenName) {
   if (!Array.isArray(pendingMedalUnlockQueue) || pendingMedalUnlockQueue.length === 0) {
+    return false;
+  }
+  if (screenName === "home") {
+    return true;
+  }
+  if (screenName === "shop" || screenName === "rapperPass") {
+    return pendingMedalUnlockQueue.some(item => (item?.context || "any") !== "match");
+  }
+  return false;
+}
+
+function dequeueNextMedalForScreen(screenName) {
+  if (!Array.isArray(pendingMedalUnlockQueue) || pendingMedalUnlockQueue.length === 0) {
+    return null;
+  }
+  if (screenName === "home") {
+    return pendingMedalUnlockQueue.shift();
+  }
+  if (screenName === "shop" || screenName === "rapperPass") {
+    const idx = pendingMedalUnlockQueue.findIndex(item => (item?.context || "any") !== "match");
+    if (idx === -1) return null;
+    return pendingMedalUnlockQueue.splice(idx, 1)[0];
+  }
+  return null;
+}
+
+function startNextMedalUnlockFromQueue(options = {}) {
+  const { targetScreen = "home", returnScreen = null } = options;
+
+  if (activeMedalUnlockEntry) {
+    const remainingForScreen = pendingMedalUnlockQueue.filter(item => {
+      if (targetScreen === "home") return true;
+      if (targetScreen === "shop" || targetScreen === "rapperPass") {
+        return (item?.context || "any") !== "match";
+      }
+      return false;
+    });
+    if (remainingForScreen.length === 0) {
+      activeMedalUnlockEntry = null;
+      return false;
+    }
+  }
+
+  const nextEntry = dequeueNextMedalForScreen(targetScreen);
+  if (!nextEntry) {
     activeMedalUnlockEntry = null;
     return false;
   }
 
-  const nextEntry = pendingMedalUnlockQueue.shift();
   activeMedalUnlockEntry = nextEntry;
+  if (returnScreen) {
+    medalUnlockReturnScreen = returnScreen;
+  } else if (targetScreen === "shop" || targetScreen === "rapperPass" || targetScreen === "home") {
+    medalUnlockReturnScreen = targetScreen;
+  }
 
   const imgEl = document.getElementById("medal-unlock-img");
   const catEl = document.getElementById("medal-unlock-category");
@@ -228,7 +306,8 @@ function startNextMedalUnlockFromQueue() {
     catEl.textContent = nextEntry.categoryTitle;
   }
   if (hintEl) {
-    hintEl.textContent = pendingMedalUnlockQueue.length > 0
+    const hasMore = hasPendingMedalUnlocksForScreen(medalUnlockReturnScreen) || pendingMedalUnlockQueue.length > 0;
+    hintEl.textContent = hasMore
       ? "Toca la pantalla para ver la siguiente medalla"
       : "Toca la pantalla para continuar";
   }
@@ -239,9 +318,13 @@ function startNextMedalUnlockFromQueue() {
 
 function handleMedalUnlockTap(e) {
   if (e && e.stopPropagation) e.stopPropagation();
-  if (startNextMedalUnlockFromQueue()) return;
+  const returnTo = medalUnlockReturnScreen || "home";
+  if (startNextMedalUnlockFromQueue({ targetScreen: returnTo, returnScreen: returnTo })) {
+    return;
+  }
   activeMedalUnlockEntry = null;
-  showScreen("home");
+  medalUnlockReturnScreen = "home";
+  showScreen(returnTo);
 }
 
 function renderMedalsScreen() {
@@ -322,4 +405,3 @@ function renderMedalsScreen() {
     container.appendChild(card);
   });
 }
-

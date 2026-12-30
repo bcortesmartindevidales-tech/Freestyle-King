@@ -1,4 +1,3 @@
-// ===== RAPPER PASS (50 niveles, 20 preguntas por nivel, reinicio mensual el día 1 a las 0:00) =====
 const RAPPER_PASS_MAX_LEVEL = 50;
 const RAPPER_PASS_QUESTIONS_PER_LEVEL = 20;
 const RAPPER_PASS_STORAGE_KEY = "freestyle_king_rapper_pass_v1";
@@ -274,7 +273,10 @@ function renderRapperPassScreen() {
         if (chestToOpen) {
           startChestOpeningScreen(chestToOpen, "rapperPass");
         } else {
-          renderRapperPassScreen();
+          syncMedalsFromProgress(loadAuthSession(), { queueUnlocks: true, context: "reward" });
+          if (!startNextMedalUnlockFromQueue({ targetScreen: "rapperPass", returnScreen: "rapperPass" })) {
+            renderRapperPassScreen();
+          }
         }
       };
       statusEl.appendChild(btn);
@@ -327,12 +329,21 @@ document.getElementById("btn-pass-claim-all")?.addEventListener("click", () => {
   const claimable = getClaimablePassRewards(current);
   if (claimable.length === 0) return;
 
+  let lastChest = null;
   claimable.forEach(r => {
-    grantPassReward(r);
+    const chestObj = grantPassReward(r);
+    if (chestObj) lastChest = chestObj;
     current.claimedLevels.push(r.level);
   });
   saveRapperPassState(current);
   renderRapperPassWidget();
   renderCurrencyBar();
-  renderRapperPassScreen();
+  if (lastChest) {
+    startChestOpeningScreen(lastChest, "rapperPass");
+    return;
+  }
+  syncMedalsFromProgress(loadAuthSession(), { queueUnlocks: true, context: "reward" });
+  if (!startNextMedalUnlockFromQueue({ targetScreen: "rapperPass", returnScreen: "rapperPass" })) {
+    renderRapperPassScreen();
+  }
 });
