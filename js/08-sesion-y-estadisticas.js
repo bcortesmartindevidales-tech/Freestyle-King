@@ -482,6 +482,7 @@ function deleteAccountData() {
   localStorage.removeItem(getCardsStorageKeyForSession(session));
   localStorage.removeItem(getDailyChestsStorageKey(session));
   localStorage.removeItem(getPassStorageKey(session));
+  localStorage.removeItem(getPassChestQueueKey(session));
   localStorage.removeItem(getMedalsStorageKey(session));
   clearAuthSession();
 

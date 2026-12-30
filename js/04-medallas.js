@@ -84,7 +84,8 @@ function loadLocalMedalsState(session = loadAuthSession()) {
       const entry = parsed?.byCategory?.[cat.key];
       if (entry && typeof entry === "object") {
         next.byCategory[cat.key] = {
-          tierIndex: Math.max(-1, Math.min(MEDAL_TIERS.length - 1, Number(entry.tierIndex) || -1)),
+          // Ojo: 0 (Cobre) es un nivel válido; no usar "|| -1".
+          tierIndex: Math.max(-1, Math.min(MEDAL_TIERS.length - 1, Number.isFinite(Number(entry.tierIndex)) ? Number(entry.tierIndex) : -1)),
           value: Math.max(0, Number(entry.value) || 0),
         };
       }
@@ -155,6 +156,8 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
 // Pantallas en las que se puede mostrar una medalla sin interrumpir nada.
 const MEDAL_IDLE_SCREENS = ["home", "shop", "rapperPass", "medals", "stats", "profile", "friends", "settings"];
 let medalReturnScreen = "home";
+let medalShownAt = 0;
+const MEDAL_MIN_VISIBLE_MS = 450;
 
 // El estado guardado indica la medalla más alta YA MOSTRADA de cada categoría.
 // Todo lo que el progreso supere a ese valor está pendiente de mostrar.
@@ -171,6 +174,28 @@ function saveSeenMedals(state, session = loadAuthSession()) {
   try {
     localStorage.setItem(getMedalsStorageKey(session), JSON.stringify(state));
   } catch {}
+  // En la nube para no perder medallas pendientes al cerrar sesión o cambiar de dispositivo.
+  if (db && session && !session.guest && session.uid) {
+    db.ref(`users/${session.uid}/medalsSeen`).set(state).catch(() => {});
+  }
+}
+
+// Combina las medallas vistas en la nube con las de este dispositivo (gana el nivel más alto).
+function mergeCloudSeenMedals(cloud, session = loadAuthSession()) {
+  const local = loadLocalMedalsState(session);
+  let localChanged = !hasMedalRecord(session);
+  let cloudBehind = false;
+  MEDAL_CATEGORIES.forEach(cat => {
+    const localTier = getSeenTierIndex(local, cat.key);
+    const cloudTier = getSeenTierIndex(cloud, cat.key);
+    if (cloudTier > localTier) {
+      local.byCategory[cat.key] = { tierIndex: cloudTier };
+      localChanged = true;
+    } else if (localTier > cloudTier) {
+      cloudBehind = true;
+    }
+  });
+  if (localChanged || cloudBehind) saveSeenMedals(local, session);
 }
 
 function getSeenTierIndex(state, categoryKey) {
@@ -242,14 +267,10 @@ function startNextMedalUnlockFromQueue() {
 
   const nextEntry = pending[0];
   activeMedalUnlockEntry = nextEntry;
+  medalShownAt = Date.now();
 
   const current = getVisibleScreenName();
   if (current && current !== "medalUnlock") medalReturnScreen = current;
-
-  const seen = loadLocalMedalsState(session);
-  seen.byCategory = seen.byCategory || {};
-  seen.byCategory[nextEntry.categoryKey] = { tierIndex: nextEntry.tierIndex };
-  saveSeenMedals(seen, session);
 
   const imgEl = document.getElementById("medal-unlock-img");
   const catEl = document.getElementById("medal-unlock-category");
@@ -275,10 +296,24 @@ function startNextMedalUnlockFromQueue() {
   return true;
 }
 
+// Una medalla solo cuenta como vista cuando el jugador la toca para continuar.
+// Si algo interrumpe la pantalla (un duelo, recargar la web...), volverá a salir.
+function markMedalSeen(entry, session = loadAuthSession()) {
+  const seen = loadLocalMedalsState(session);
+  if (entry.tierIndex <= getSeenTierIndex(seen, entry.categoryKey)) return;
+  seen.byCategory[entry.categoryKey] = { tierIndex: entry.tierIndex };
+  saveSeenMedals(seen, session);
+}
+
 function handleMedalUnlockTap(e) {
   if (e && e.stopPropagation) e.stopPropagation();
-  if (startNextMedalUnlockFromQueue()) return;
-  activeMedalUnlockEntry = null;
+  if (activeMedalUnlockEntry) {
+    // Evita que un doble toque se salte la medalla sin llegar a verla.
+    if (Date.now() - medalShownAt < MEDAL_MIN_VISIBLE_MS) return;
+    markMedalSeen(activeMedalUnlockEntry);
+    activeMedalUnlockEntry = null;
+    if (startNextMedalUnlockFromQueue()) return;
+  }
   showScreen(medalReturnScreen);
 }
 

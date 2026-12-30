@@ -156,6 +156,38 @@ function grantPassReward(reward) {
   return null;
 }
 
+// --- Cola de cofres de "Reclamar todo": se abren uno detrás de otro ---
+const PASS_CHEST_QUEUE_KEY = "freestyle_king_pass_chest_queue_v1";
+
+function getPassChestQueueKey(session = loadAuthSession()) {
+  const suffix = session && !session.guest && session.uid ? session.uid : "guest";
+  return `${PASS_CHEST_QUEUE_KEY}_${suffix}`;
+}
+
+// Se guarda en el dispositivo para no perder cofres si se recarga a mitad.
+function loadPassChestQueue() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(getPassChestQueueKey()));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function savePassChestQueue(queue) {
+  try {
+    localStorage.setItem(getPassChestQueueKey(), JSON.stringify(queue));
+  } catch {}
+}
+
+function openNextQueuedPassChest() {
+  const chest = CHEST_CATALOG.find(c => c.id === loadPassChestQueue()[0]);
+  if (!chest) return false;
+  startChestOpeningScreen(chest, "rapperPass");
+  openingQueuedPassChest = true;
+  return true;
+}
+
 function buildPassRewardNode(reward) {
   const wrap = document.createElement("div");
   wrap.className = "pass-col-right";
@@ -319,6 +351,8 @@ function renderRapperPassScreen() {
 
 document.getElementById("btn-go-rapper-pass")?.addEventListener("click", () => {
   clearHomeNotice();
+  // Si quedaron cofres sin abrir, se retoman antes de entrar.
+  if (openNextQueuedPassChest()) return;
   showScreen("rapperPass");
 });
 
@@ -329,19 +363,17 @@ document.getElementById("btn-pass-claim-all")?.addEventListener("click", () => {
   const claimable = getClaimablePassRewards(current);
   if (claimable.length === 0) return;
 
-  let lastChest = null;
+  const chestQueue = loadPassChestQueue();
   claimable.forEach(r => {
     const chestObj = grantPassReward(r);
-    if (chestObj) lastChest = chestObj;
+    if (chestObj) chestQueue.push(chestObj.id);
     current.claimedLevels.push(r.level);
   });
+  savePassChestQueue(chestQueue);
   saveRapperPassState(current);
   renderRapperPassWidget();
   renderCurrencyBar();
-  if (lastChest) {
-    startChestOpeningScreen(lastChest, "rapperPass");
-    return;
-  }
+  if (openNextQueuedPassChest()) return;
   syncMedalsFromProgress(loadAuthSession(), { queueUnlocks: true, context: "reward" });
   if (!startNextMedalUnlockFromQueue({ targetScreen: "rapperPass", returnScreen: "rapperPass" })) {
     renderRapperPassScreen();

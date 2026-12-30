@@ -112,6 +112,19 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
   };
   currenciesRef.on("value", currenciesListener);
 
+  // Debe suscribirse ANTES que las estadísticas, para no dar por vistas medallas pendientes.
+  medalsRef = db.ref(`users/${socialUid}/medalsSeen`);
+  medalsListener = snap => {
+    const cloudSeen = snap.val();
+    if (cloudSeen) {
+      mergeCloudSeenMedals(cloudSeen, session);
+    } else if (hasMedalRecord(session)) {
+      saveSeenMedals(loadLocalMedalsState(session), session);
+    }
+    window.setTimeout(showPendingMedalsIfIdle, 0);
+  };
+  medalsRef.on("value", medalsListener);
+
   statsRef = db.ref(`users/${socialUid}/stats`);
   statsListener = snap => {
     const cloudStats = snap.val();
@@ -160,14 +173,6 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     }
   };
   rapperPassRef.on("value", rapperPassListener);
-
-  medalsRef = db.ref(`users/${socialUid}/medals`);
-  medalsListener = () => {
-    if (screens.profile && !screens.profile.classList.contains("hidden")) {
-      renderProfileScreen();
-    }
-  };
-  medalsRef.on("value", medalsListener);
 
   dailyChestsRef = db.ref(`users/${socialUid}/dailyChests`);
   dailyChestsListener = snap => {

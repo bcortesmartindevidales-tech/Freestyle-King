@@ -329,8 +329,12 @@ function renderVisualResourceReward(reward) {
   chestRewardDisplayEl.classList.remove("hidden");
 }
 
+// true si el cofre que se está abriendo viene de la cola del Rapper Pass.
+let openingQueuedPassChest = false;
+
 function startChestOpeningScreen(chest, returnScreen = "shop") {
   clearChestOpenTimers();
+  openingQueuedPassChest = false;
   returnScreenAfterChest = returnScreen;
   activeOpeningChest = chest;
   chestTapCount = 0;
@@ -411,6 +415,13 @@ function claimChestRewardAndReturn() {
   pendingChestReward = null;
   activeOpeningChest = null;
   chestOpeningStageState = "tapping";
+
+  // Siguiente cofre de la cola sin pasar por el menú: las medallas esperan al final.
+  if (openingQueuedPassChest) {
+    openingQueuedPassChest = false;
+    savePassChestQueue(loadPassChestQueue().slice(1));
+    if (openNextQueuedPassChest()) return;
+  }
   showScreen(targetScreen);
 }
 

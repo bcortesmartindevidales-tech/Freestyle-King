@@ -181,7 +181,9 @@ function incrementChestsOpenedStat(delta = 1) {
 function syncCardsCountStat(session = loadAuthSession(), options = {}) {
   const stats = loadStats(session);
   const count = Array.isArray(cardsCache) ? cardsCache.length : 0;
-  stats.cardsCollected = Math.max(Number(stats.cardsCollected) || 0, count);
+  // Sin cartas nuevas no se guarda: así no se pisa la nube con datos antiguos al arrancar.
+  if (count <= (Number(stats.cardsCollected) || 0)) return;
+  stats.cardsCollected = count;
   saveStats(stats, options);
 }
 

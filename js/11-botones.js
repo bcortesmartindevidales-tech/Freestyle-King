@@ -176,10 +176,9 @@ btnAuthSubmit.onclick = async () => {
     saveAuthSession(userSession);
     localStorage.setItem(USERNAME_STORAGE_KEY, displayUsername);
 
-    if (Array.isArray(userData.cards)) {
-      cardsCache = userData.cards;
-      localStorage.setItem(getCardsStorageKeyForSession(userSession), JSON.stringify(cardsCache));
-    }
+    // Nunca arrastrar las cartas de la sesión anterior a esta cuenta.
+    cardsCache = Array.isArray(userData.cards) ? userData.cards : loadLocalCards(userSession);
+    localStorage.setItem(getCardsStorageKeyForSession(userSession), JSON.stringify(cardsCache));
 
     const currentMonth = getLocalMonthKey();
     const localPass = loadRapperPassState(userSession);
@@ -218,7 +217,8 @@ btnAuthSubmit.onclick = async () => {
       localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
     }
 
-    if (!hasMedalRecord(userSession)) markAllMedalsSeen(userSession);
+    if (userData.medalsSeen) mergeCloudSeenMedals(userData.medalsSeen, userSession);
+    else if (!hasMedalRecord(userSession)) markAllMedalsSeen(userSession);
     syncMedalsFromProgress(userSession);
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
@@ -296,7 +296,7 @@ btnRegisterConfirm.onclick = async () => {
     currenciesCache = freshCurrencies;
     chestsCache = {};
     cardsCache = [];
-    medalsCache = createEmptyMedalsState();
+    saveSeenMedals(createEmptyMedalsState(), userSession);
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";
     updateUsernameUI();
@@ -436,7 +436,6 @@ document.getElementById("btn-logout").onclick = () => {
   cleanupSocialSubscriptions();
   localStorage.removeItem(getStatsStorageKeyForSession(session));
   localStorage.removeItem(getPassStorageKey(session));
-  localStorage.removeItem(getMedalsStorageKey(session));
   localStorage.removeItem(STATS_STORAGE_KEY);
   localStorage.removeItem(USERNAME_STORAGE_KEY);
   clearAuthSession();
