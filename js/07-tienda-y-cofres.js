@@ -341,7 +341,7 @@ function startChestOpeningScreen(chest, returnScreen = "shop") {
   chestOpeningSceneEl.dataset.tap = "0";
   chestOpeningSceneEl.classList.remove("is-opened", "is-card-only");
 
-  if (chestOpeningBgEl) chestOpeningBgEl.src = chest.bgImage || "fondo_cofre_basico.jpeg";
+  if (chestOpeningBgEl) chestOpeningBgEl.src = chest.bgImage || "fondos/fondo_cofre_basico.jpeg";
   if (chest.id === "basico") {
     applyImageWithFallback(chestOpeningImgEl, BASIC_CHEST_IMAGE_CANDIDATES);
   } else {

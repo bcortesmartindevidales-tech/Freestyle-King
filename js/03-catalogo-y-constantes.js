@@ -2,8 +2,8 @@ const CHEST_CATALOG = [
   {
     id: "basico",
     name: "Recompensa diaria",
-    image: "cofrbasico.png",
-    bgImage: "fondo_cofre_basico.jpeg",
+    image: "cofres/cofrbasico.png",
+    bgImage: "fondos/fondo_cofre_basico.jpeg",
     freeDaily: true,
     goldPrice: null,
     infoSections: [
@@ -28,8 +28,8 @@ const CHEST_CATALOG = [
   {
     id: "dorado",
     name: "Cofre dorado",
-    image: "cofrdor.jpeg",
-    bgImage: "fondo_cofre_dorado.jpeg",
+    image: "cofres/cofrdor.jpeg",
+    bgImage: "fondos/fondo_cofre_dorado.jpeg",
     sundayFree: true,
     goldPrice: null,
     infoSections: [
@@ -55,8 +55,8 @@ const CHEST_CATALOG = [
   {
     id: "esmeralda",
     name: "Cofre de esmeralda",
-    image: "cofresm.jpeg",
-    bgImage: "fondo_cofre_esmeralda.jpeg",
+    image: "cofres/cofresm.jpeg",
+    bgImage: "fondos/fondo_cofre_esmeralda.jpeg",
     goldPrice: 170000,
     infoSections: [
       {
@@ -79,8 +79,8 @@ const CHEST_CATALOG = [
   {
     id: "platino",
     name: "Cofre de platino",
-    image: "cofreplat.jpeg",
-    bgImage: "fondo_cofre_platino.jpeg",
+    image: "cofres/cofreplat.jpeg",
+    bgImage: "fondos/fondo_cofre_platino.jpeg",
     goldPrice: 320000,
     infoSections: [
       {
@@ -103,8 +103,8 @@ const CHEST_CATALOG = [
   {
     id: "rubi",
     name: "Cofre de rubí",
-    image: "cofre_rubi.png",
-    bgImage: "fondo_cofre_rubi.jpeg",
+    image: "cofres/cofre_rubi.png",
+    bgImage: "fondos/fondo_cofre_rubi.jpeg",
     goldPrice: 600000,
     infoSections: [
       {
@@ -126,8 +126,8 @@ const CHEST_CATALOG = [
   {
     id: "diamante",
     name: "Cofre de diamante",
-    image: "cofrediam.jpeg",
-    bgImage: "fondo_cofre_diamante.jpeg",
+    image: "cofres/cofrediam.jpeg",
+    bgImage: "fondos/fondo_cofre_diamante.jpeg",
     goldPrice: 1000000,
     infoSections: [
       {

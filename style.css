@@ -48,7 +48,7 @@ body {
   height: 100dvh;
   background:
     linear-gradient(180deg, rgba(11, 15, 23, 0.25) 0%, rgba(11, 15, 23, 0.45) 100%),
-    url("fondo-escenario.jpg") center / cover no-repeat;
+    url("fondos/fondo-escenario.jpg") center / cover no-repeat;
   pointer-events: none;
   z-index: 0;
 }

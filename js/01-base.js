@@ -86,7 +86,7 @@ const CHESTS_STORAGE_KEY = "freestyle_king_chests_v1";
 const CARDS_STORAGE_KEY = "freestyle_king_cards_v1";
 const DAILY_CHESTS_STORAGE_KEY = "freestyle_king_daily_chests_v1";
 const DAILY_SOLO_CHEST_LIMIT = 4;
-const BASIC_CHEST_IMAGE_CANDIDATES = ["cofrbasico.png", "cofrebas.png"];
+const BASIC_CHEST_IMAGE_CANDIDATES = ["cofres/cofrbasico.png", "cofres/cofrebas.png"];
 const TEST_GOLD_SEED_AMOUNT = 5000000;
 const TEST_GOLD_SEED_FLAG_PREFIX = "freestyle_king_test_gold_5m_v1_";
 

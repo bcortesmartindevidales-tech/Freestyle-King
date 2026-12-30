@@ -1,17 +1,17 @@
 // ===== SISTEMA DE MEDALLAS (12 niveles + 8 categorías desde umbrales_medallas.XLSX) =====
 const MEDAL_TIERS = [
-  { key: "cobre", label: "Cobre", image: "medalla_cobre.png" },
-  { key: "cuarzo", label: "Cuarzo", image: "medalla_cuarzo.png" },
-  { key: "bronce", label: "Bronce", image: "medalla_bronce.png" },
-  { key: "plata", label: "Plata", image: "medalla_plata.png" },
-  { key: "oro", label: "Oro", image: "medalla_oro.png" },
-  { key: "obsidiana", label: "Obsidiana", image: "medalla_obsidiana.png" },
-  { key: "esmeralda", label: "Esmeralda", image: "medalla_esmeralda.png" },
-  { key: "amatista", label: "Amatista", image: "medalla_amatista.png" },
-  { key: "platino", label: "Platino", image: "medalla_platino.png" },
-  { key: "rubi", label: "Rubí", image: "medalla_rubi.png" },
-  { key: "zafiro", label: "Zafiro", image: "medalla_zafiro.png" },
-  { key: "diamante", label: "Diamante", image: "medalla_diamante.png" },
+  { key: "cobre", label: "Cobre", image: "medallas/medalla_cobre.png" },
+  { key: "cuarzo", label: "Cuarzo", image: "medallas/medalla_cuarzo.png" },
+  { key: "bronce", label: "Bronce", image: "medallas/medalla_bronce.png" },
+  { key: "plata", label: "Plata", image: "medallas/medalla_plata.png" },
+  { key: "oro", label: "Oro", image: "medallas/medalla_oro.png" },
+  { key: "obsidiana", label: "Obsidiana", image: "medallas/medalla_obsidiana.png" },
+  { key: "esmeralda", label: "Esmeralda", image: "medallas/medalla_esmeralda.png" },
+  { key: "amatista", label: "Amatista", image: "medallas/medalla_amatista.png" },
+  { key: "platino", label: "Platino", image: "medallas/medalla_platino.png" },
+  { key: "rubi", label: "Rubí", image: "medallas/medalla_rubi.png" },
+  { key: "zafiro", label: "Zafiro", image: "medallas/medalla_zafiro.png" },
+  { key: "diamante", label: "Diamante", image: "medallas/medalla_diamante.png" },
 ];
 
 const MEDAL_CATEGORIES = [
