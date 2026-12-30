@@ -175,14 +175,14 @@ function grantCurrencyReward(goldDelta = 0, capsDelta = 0) {
 function incrementChestsOpenedStat(delta = 1) {
   const stats = loadStats();
   stats.chestsOpened = (Number(stats.chestsOpened) || 0) + (Number(delta) || 0);
-  saveStats(stats);
+  saveStats(stats, { syncMedals: false });
 }
 
-function syncCardsCountStat(session = loadAuthSession()) {
+function syncCardsCountStat(session = loadAuthSession(), options = {}) {
   const stats = loadStats(session);
   const count = Array.isArray(cardsCache) ? cardsCache.length : 0;
   stats.cardsCollected = Math.max(Number(stats.cardsCollected) || 0, count);
-  saveStats(stats);
+  saveStats(stats, options);
 }
 
 function addChestToInventory(chestId) {
@@ -194,7 +194,6 @@ function addChestToInventory(chestId) {
   if (db && session && !session.guest && session.uid) {
     db.ref(`users/${session.uid}/chests/${chestId}`).set(chestsCache[chestId]).catch(() => {});
   }
-  syncMedalsFromProgress(session);
 }
 
 function addCardToInventory(cardEntry) {
@@ -206,6 +205,5 @@ function addCardToInventory(cardEntry) {
   if (db && session && !session.guest && session.uid) {
     db.ref(`users/${session.uid}/cards`).set(cardsCache).catch(() => {});
   }
-  syncCardsCountStat(session);
+  syncCardsCountStat(session, { syncMedals: false });
 }
-

@@ -158,6 +158,9 @@ function showScreen(name) {
     updateUsernameUI();
     renderDailySoloChestsWidget();
     renderRapperPassWidget();
+    if (startNextMedalUnlockFromQueue({ targetScreen: "home", returnScreen: "home" })) {
+      return;
+    }
     if (autoOpenBasicChestOnHome) {
       autoOpenBasicChestOnHome = false;
       const basicChest = CHEST_CATALOG.find(c => c.id === "basico");
@@ -165,9 +168,6 @@ function showScreen(name) {
         startChestOpeningScreen(basicChest, "home");
         return;
       }
-    }
-    if (startNextMedalUnlockFromQueue({ targetScreen: "home", returnScreen: "home" })) {
-      return;
     }
   }
 

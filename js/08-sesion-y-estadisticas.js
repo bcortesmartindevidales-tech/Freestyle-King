@@ -270,7 +270,9 @@ function saveStats(stats, medalOptions = {}) {
   const key = getStatsStorageKeyForSession(session);
   localStorage.setItem(key, JSON.stringify(normalized));
   syncStatsToCloudIfRegistered(normalized, session);
-  syncMedalsFromProgress(session, medalOptions);
+  if (medalOptions.syncMedals !== false) {
+    syncMedalsFromProgress(session, medalOptions);
+  }
 }
 
 function recordPlayedDayStreak() {
@@ -290,7 +292,7 @@ function recordPlayedDayStreak() {
 
   stats.lastPlayedDay = today;
   stats.bestDaysStreak = Math.max(Number(stats.bestDaysStreak) || 0, stats.daysStreak);
-  saveStats(stats);
+  saveStats(stats, { syncMedals: false });
 }
 
 function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
@@ -319,7 +321,7 @@ function recordAnswer(normDiff, normCat, isCorrect, mode = "solo") {
     if (isCorrect) stats.byCategory[normCat].correct += 1;
   }
 
-  saveStats(stats);
+  saveStats(stats, { syncMedals: false });
   addRapperPassQuestionProgress(1);
 }
 
@@ -335,7 +337,7 @@ function recordDuelMatchResult(duelMode, won) {
   stats.duel.byMode[modeKey].played += 1;
   if (won) stats.duel.byMode[modeKey].wins += 1;
 
-  saveStats(stats);
+  saveStats(stats, { syncMedals: false });
 }
 
 function formatPercent(part, total) {

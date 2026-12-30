@@ -170,7 +170,7 @@ function getDefaultMedalContextForCategory(categoryKey) {
 }
 
 function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
-  const { queueUnlocks = false, context = null } = options;
+  const { queueUnlocks = false, context = null, persistState = true } = options;
   const prevState = loadLocalMedalsState(session);
   const stats = loadStats(session);
   const metrics = getMedalMetricValues(stats, session);
@@ -204,16 +204,18 @@ function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
     }
   });
 
-  medalsCache = nextState;
-  try {
-    localStorage.setItem(getMedalsStorageKey(session), JSON.stringify(nextState));
-  } catch {}
-  if (db && session && !session.guest && session.uid) {
-    const unlockedList = MEDAL_CATEGORIES.map(cat => {
-      const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
-      return prog.currentTier ? `${cat.title}: ${prog.currentTier.label}` : null;
-    }).filter(Boolean);
-    db.ref(`users/${session.uid}/medals`).set(unlockedList).catch(() => {});
+  if (persistState) {
+    medalsCache = nextState;
+    try {
+      localStorage.setItem(getMedalsStorageKey(session), JSON.stringify(nextState));
+    } catch {}
+    if (db && session && !session.guest && session.uid) {
+      const unlockedList = MEDAL_CATEGORIES.map(cat => {
+        const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+        return prog.currentTier ? `${cat.title}: ${prog.currentTier.label}` : null;
+      }).filter(Boolean);
+      db.ref(`users/${session.uid}/medals`).set(unlockedList).catch(() => {});
+    }
   }
 
   if (newlyUnlocked.length > 0) {
@@ -348,7 +350,6 @@ function renderMedalsScreen() {
     const layout = document.createElement("div");
     layout.className = "medal-bar-layout";
 
-    // Medalla actual (izquierda)
     const leftSlot = document.createElement("div");
     leftSlot.className = "medal-slot";
     if (prog.currentTier) {
@@ -362,7 +363,6 @@ function renderMedalsScreen() {
       leftSlot.appendChild(empty);
     }
 
-    // Barra central con X/Y encima
     const center = document.createElement("div");
     center.className = "medal-bar-center";
 
@@ -385,7 +385,6 @@ function renderMedalsScreen() {
     track.appendChild(fill);
     center.append(text, track);
 
-    // Siguiente medalla (derecha)
     const rightSlot = document.createElement("div");
     rightSlot.className = "medal-slot";
     if (prog.nextTier) {
