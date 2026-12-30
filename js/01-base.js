@@ -107,7 +107,6 @@ let pendingExitAction = null;
 let autoOpenBasicChestOnHome = false;
 let returnScreenAfterChest = "shop";
 let dailyChestsCache = { date: "", soloUnlocked: 0, shopFreeClaimed: false, sundayGoldClaimed: false };
-let pendingMedalUnlockQueue = [];
 let activeMedalUnlockEntry = null;
 
 function shuffleArray(items) {

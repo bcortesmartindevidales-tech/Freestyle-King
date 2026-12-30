@@ -218,6 +218,7 @@ btnAuthSubmit.onclick = async () => {
       localStorage.setItem(getChestsStorageKeyForSession(userSession), JSON.stringify(chestsCache));
     }
 
+    if (!hasMedalRecord(userSession)) markAllMedalsSeen(userSession);
     syncMedalsFromProgress(userSession);
     setupSocialSubscriptions(userSession);
     inputAuthPassword.value = "";

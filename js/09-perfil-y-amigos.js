@@ -125,6 +125,7 @@ function setupSocialSubscriptions(session = loadAuthSession()) {
     if (!cloudStats || JSON.stringify(cloudStats) !== JSON.stringify(merged)) {
       db.ref(`users/${socialUid}/stats`).set(merged).catch(() => {});
     }
+    if (!hasMedalRecord(session)) markAllMedalsSeen(session);
     syncMedalsFromProgress(session);
     if (screens.stats && !screens.stats.classList.contains("hidden")) {
       renderStats();

@@ -58,7 +58,6 @@ const MEDAL_CATEGORIES = [
 ];
 
 let medalsCache = createEmptyMedalsState();
-let medalUnlockReturnScreen = "home";
 
 function createEmptyMedalsState() {
   const byCategory = {};
@@ -153,145 +152,104 @@ function computeMedalProgressForCategory(categoryKey, metricValue) {
   };
 }
 
-function getDefaultMedalContextForCategory(categoryKey) {
-  if (categoryKey === "chestsOpened" || categoryKey === "cardsCollected") {
-    return "reward";
-  }
-  if (
-    categoryKey === "streak" ||
-    categoryKey === "daysStreak" ||
-    categoryKey === "questions" ||
-    categoryKey === "correct" ||
-    categoryKey === "hardCorrect"
-  ) {
-    return "match";
-  }
-  return "any";
-}
+// Pantallas en las que se puede mostrar una medalla sin interrumpir nada.
+const MEDAL_IDLE_SCREENS = ["home", "shop", "rapperPass", "medals", "stats", "profile", "friends", "settings"];
+let medalReturnScreen = "home";
 
-function syncMedalsFromProgress(session = loadAuthSession(), options = {}) {
-  const { queueUnlocks = false, context = null, persistState = true } = options;
-  const prevState = loadLocalMedalsState(session);
-  const stats = loadStats(session);
-  const metrics = getMedalMetricValues(stats, session);
-  const nextState = createEmptyMedalsState();
-  const newlyUnlocked = [];
-
-  MEDAL_CATEGORIES.forEach(cat => {
-    const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
-    const prevTierIndex = Number(prevState?.byCategory?.[cat.key]?.tierIndex);
-    const safePrevTierIndex = Number.isFinite(prevTierIndex) ? prevTierIndex : -1;
-
-    nextState.byCategory[cat.key] = {
-      tierIndex: prog.tierIndex,
-      value: prog.value,
-    };
-
-    if (queueUnlocks && prog.tierIndex > safePrevTierIndex) {
-      const entryContext = context || getDefaultMedalContextForCategory(cat.key);
-      for (let t = safePrevTierIndex + 1; t <= prog.tierIndex; t++) {
-        const tier = MEDAL_TIERS[t];
-        if (tier) {
-          newlyUnlocked.push({
-            categoryKey: cat.key,
-            categoryTitle: cat.title,
-            tierIndex: t,
-            tier,
-            context: entryContext,
-          });
-        }
-      }
-    }
-  });
-
-  if (persistState) {
-    medalsCache = nextState;
-    try {
-      localStorage.setItem(getMedalsStorageKey(session), JSON.stringify(nextState));
-    } catch {}
-    if (db && session && !session.guest && session.uid) {
-      const unlockedList = MEDAL_CATEGORIES.map(cat => {
-        const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
-        return prog.currentTier ? `${cat.title}: ${prog.currentTier.label}` : null;
-      }).filter(Boolean);
-      db.ref(`users/${session.uid}/medals`).set(unlockedList).catch(() => {});
-    }
-  }
-
-  if (newlyUnlocked.length > 0) {
-    if (!Array.isArray(pendingMedalUnlockQueue)) {
-      pendingMedalUnlockQueue = [];
-    }
-    newlyUnlocked.forEach(item => {
-      const duplicate = pendingMedalUnlockQueue.some(
-        existing => existing.categoryKey === item.categoryKey && existing.tierIndex === item.tierIndex
-      );
-      if (!duplicate) {
-        pendingMedalUnlockQueue.push(item);
-      }
-    });
-  }
-
-  return nextState;
-}
-
-function hasPendingMedalUnlocksForScreen(screenName) {
-  if (!Array.isArray(pendingMedalUnlockQueue) || pendingMedalUnlockQueue.length === 0) {
+// El estado guardado indica la medalla más alta YA MOSTRADA de cada categoría.
+// Todo lo que el progreso supere a ese valor está pendiente de mostrar.
+function hasMedalRecord(session = loadAuthSession()) {
+  try {
+    return localStorage.getItem(getMedalsStorageKey(session)) !== null;
+  } catch {
     return false;
   }
-  if (screenName === "home") {
-    return true;
-  }
-  if (screenName === "shop" || screenName === "rapperPass") {
-    return pendingMedalUnlockQueue.some(item => (item?.context || "any") !== "match");
-  }
-  return false;
 }
 
-function dequeueNextMedalForScreen(screenName) {
-  if (!Array.isArray(pendingMedalUnlockQueue) || pendingMedalUnlockQueue.length === 0) {
-    return null;
-  }
-  if (screenName === "home") {
-    return pendingMedalUnlockQueue.shift();
-  }
-  if (screenName === "shop" || screenName === "rapperPass") {
-    const idx = pendingMedalUnlockQueue.findIndex(item => (item?.context || "any") !== "match");
-    if (idx === -1) return null;
-    return pendingMedalUnlockQueue.splice(idx, 1)[0];
-  }
-  return null;
+function saveSeenMedals(state, session = loadAuthSession()) {
+  medalsCache = state;
+  try {
+    localStorage.setItem(getMedalsStorageKey(session), JSON.stringify(state));
+  } catch {}
 }
 
-function startNextMedalUnlockFromQueue(options = {}) {
-  const { targetScreen = "home", returnScreen = null } = options;
+function getSeenTierIndex(state, categoryKey) {
+  const value = Number(state?.byCategory?.[categoryKey]?.tierIndex);
+  return Number.isFinite(value) ? value : -1;
+}
 
-  if (activeMedalUnlockEntry) {
-    const remainingForScreen = pendingMedalUnlockQueue.filter(item => {
-      if (targetScreen === "home") return true;
-      if (targetScreen === "shop" || targetScreen === "rapperPass") {
-        return (item?.context || "any") !== "match";
-      }
-      return false;
-    });
-    if (remainingForScreen.length === 0) {
-      activeMedalUnlockEntry = null;
-      return false;
+// Da por vistas las medallas actuales (al entrar con una cuenta en un dispositivo nuevo).
+function markAllMedalsSeen(session = loadAuthSession()) {
+  const metrics = getMedalMetricValues(loadStats(session), session);
+  const state = createEmptyMedalsState();
+  MEDAL_CATEGORIES.forEach(cat => {
+    const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+    state.byCategory[cat.key] = { tierIndex: prog.tierIndex, value: prog.value };
+  });
+  saveSeenMedals(state, session);
+}
+
+function getPendingMedals(session = loadAuthSession()) {
+  if (!session || !session.username) return [];
+  // Cuenta registrada sin registro local: esperar a tener el progreso de la nube.
+  if (db && !session.guest && session.uid && !hasMedalRecord(session)) return [];
+
+  const seen = loadLocalMedalsState(session);
+  const metrics = getMedalMetricValues(loadStats(session), session);
+  const pending = [];
+  MEDAL_CATEGORIES.forEach(cat => {
+    const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+    for (let t = getSeenTierIndex(seen, cat.key) + 1; t <= prog.tierIndex; t++) {
+      const tier = MEDAL_TIERS[t];
+      if (tier) pending.push({ categoryKey: cat.key, categoryTitle: cat.title, tierIndex: t, tier });
     }
+  });
+  return pending;
+}
+
+function getVisibleScreenName() {
+  return Object.keys(screens).find(name => screens[name] && !screens[name].classList.contains("hidden")) || null;
+}
+
+function showPendingMedalsIfIdle() {
+  if (!MEDAL_IDLE_SCREENS.includes(getVisibleScreenName())) return;
+  if (document.querySelector(".modal-overlay:not(.hidden)")) return;
+  startNextMedalUnlockFromQueue();
+}
+
+function syncMedalsFromProgress(session = loadAuthSession()) {
+  const metrics = getMedalMetricValues(loadStats(session), session);
+
+  if (db && session && !session.guest && session.uid) {
+    const unlockedList = MEDAL_CATEGORIES.map(cat => {
+      const prog = computeMedalProgressForCategory(cat.key, metrics[cat.key] || 0);
+      return prog.currentTier ? `${cat.title}: ${prog.currentTier.label}` : null;
+    }).filter(Boolean);
+    db.ref(`users/${session.uid}/medals`).set(unlockedList).catch(() => {});
   }
 
-  const nextEntry = dequeueNextMedalForScreen(targetScreen);
-  if (!nextEntry) {
+  // Si el jugador está en un menú, la medalla sale en cuanto termine la acción actual.
+  window.setTimeout(showPendingMedalsIfIdle, 0);
+}
+
+function startNextMedalUnlockFromQueue() {
+  const session = loadAuthSession();
+  const pending = getPendingMedals(session);
+  if (pending.length === 0) {
     activeMedalUnlockEntry = null;
     return false;
   }
 
+  const nextEntry = pending[0];
   activeMedalUnlockEntry = nextEntry;
-  if (returnScreen) {
-    medalUnlockReturnScreen = returnScreen;
-  } else if (targetScreen === "shop" || targetScreen === "rapperPass" || targetScreen === "home") {
-    medalUnlockReturnScreen = targetScreen;
-  }
+
+  const current = getVisibleScreenName();
+  if (current && current !== "medalUnlock") medalReturnScreen = current;
+
+  const seen = loadLocalMedalsState(session);
+  seen.byCategory = seen.byCategory || {};
+  seen.byCategory[nextEntry.categoryKey] = { tierIndex: nextEntry.tierIndex };
+  saveSeenMedals(seen, session);
 
   const imgEl = document.getElementById("medal-unlock-img");
   const catEl = document.getElementById("medal-unlock-category");
@@ -308,8 +266,7 @@ function startNextMedalUnlockFromQueue(options = {}) {
     catEl.textContent = nextEntry.categoryTitle;
   }
   if (hintEl) {
-    const hasMore = hasPendingMedalUnlocksForScreen(medalUnlockReturnScreen) || pendingMedalUnlockQueue.length > 0;
-    hintEl.textContent = hasMore
+    hintEl.textContent = pending.length > 1
       ? "Toca la pantalla para ver la siguiente medalla"
       : "Toca la pantalla para continuar";
   }
@@ -320,13 +277,9 @@ function startNextMedalUnlockFromQueue(options = {}) {
 
 function handleMedalUnlockTap(e) {
   if (e && e.stopPropagation) e.stopPropagation();
-  const returnTo = medalUnlockReturnScreen || "home";
-  if (startNextMedalUnlockFromQueue({ targetScreen: returnTo, returnScreen: returnTo })) {
-    return;
-  }
+  if (startNextMedalUnlockFromQueue()) return;
   activeMedalUnlockEntry = null;
-  medalUnlockReturnScreen = "home";
-  showScreen(returnTo);
+  showScreen(medalReturnScreen);
 }
 
 function renderMedalsScreen() {
@@ -350,6 +303,7 @@ function renderMedalsScreen() {
     const layout = document.createElement("div");
     layout.className = "medal-bar-layout";
 
+    // Medalla actual (izquierda)
     const leftSlot = document.createElement("div");
     leftSlot.className = "medal-slot";
     if (prog.currentTier) {
@@ -363,6 +317,7 @@ function renderMedalsScreen() {
       leftSlot.appendChild(empty);
     }
 
+    // Barra central con X/Y encima
     const center = document.createElement("div");
     center.className = "medal-bar-center";
 
@@ -385,6 +340,7 @@ function renderMedalsScreen() {
     track.appendChild(fill);
     center.append(text, track);
 
+    // Siguiente medalla (derecha)
     const rightSlot = document.createElement("div");
     rightSlot.className = "medal-slot";
     if (prog.nextTier) {
@@ -404,3 +360,4 @@ function renderMedalsScreen() {
     container.appendChild(card);
   });
 }
+

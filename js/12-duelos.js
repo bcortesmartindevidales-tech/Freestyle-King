@@ -196,9 +196,8 @@ function handleDuelFinishedRoom(room) {
   recordDuelMatchResult(mode, won);
 
   const session = loadAuthSession();
-  syncMedalsFromProgress(session, { queueUnlocks: false });
   const rewards = commitPendingMatchRewards(`duel-${currentRoomCode}-${cycle}`, won, mode);
-  syncMedalsFromProgress(session, { queueUnlocks: true });
+  syncMedalsFromProgress(session);
 
   soloResultsActionsEl.classList.add("hidden");
   duelResultsActionsEl.classList.remove("hidden");

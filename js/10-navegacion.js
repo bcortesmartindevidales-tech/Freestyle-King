@@ -158,7 +158,7 @@ function showScreen(name) {
     updateUsernameUI();
     renderDailySoloChestsWidget();
     renderRapperPassWidget();
-    if (startNextMedalUnlockFromQueue({ targetScreen: "home", returnScreen: "home" })) {
+    if (startNextMedalUnlockFromQueue()) {
       return;
     }
     if (autoOpenBasicChestOnHome) {
@@ -178,9 +178,6 @@ function showScreen(name) {
 
   if (name === "rapperPass") {
     renderRapperPassScreen();
-    if (startNextMedalUnlockFromQueue({ targetScreen: "rapperPass", returnScreen: "rapperPass" })) {
-      return;
-    }
   }
 
   if (name === "onboarding") {
@@ -195,9 +192,6 @@ function showScreen(name) {
     }
     renderCurrencyBar();
     renderShop();
-    if (startNextMedalUnlockFromQueue({ targetScreen: "shop", returnScreen: "shop" })) {
-      return;
-    }
   }
 
   if (name === "profile") {
@@ -222,6 +216,11 @@ function showScreen(name) {
 
   if (name === "stats") {
     renderStats();
+  }
+
+  // En Inicio ya se ha comprobado arriba.
+  if (name !== "home" && MEDAL_IDLE_SCREENS.includes(name)) {
+    startNextMedalUnlockFromQueue();
   }
 }
 
@@ -254,9 +253,8 @@ async function showResults() {
   document.getElementById("result-score").textContent = `Respuestas correctas: ${formatNum(correctCount)}/${formatNum(total)}`;
 
   const session = loadAuthSession();
-  syncMedalsFromProgress(session, { queueUnlocks: false });
   const rewards = commitPendingMatchRewards(`solo-${Date.now()}-${total}-${correctCount}`, false, "solo");
-  syncMedalsFromProgress(session, { queueUnlocks: true, context: "match" });
+  syncMedalsFromProgress(session);
 
   // Recompensa diaria sincronizada: 1 cofre básico por partida individual completada (hasta 4/día)
   const today = getLocalDayKey();
@@ -290,3 +288,4 @@ async function showResults() {
   showScreen("results");
   renderMatchRewardsBox(rewards.gold, rewards.caps);
 }
+
