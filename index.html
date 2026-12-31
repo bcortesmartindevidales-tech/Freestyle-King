@@ -115,7 +115,11 @@
 
       <!-- Pantalla Medallas -->
       <section id="screen-medals" class="screen hidden">
-        <h2 class="hud-box screen-title-box">Medallas</h2>
+        <div class="medals-header">
+          <h2 class="hud-box screen-title-box">Medallas</h2>
+          <button id="btn-medals-info" class="chest-info-btn medals-info-btn" type="button" aria-label="Ver jerarquía de medallas" aria-expanded="false">i</button>
+          <div id="medals-info-popover" class="medals-info-popover hidden"></div>
+        </div>
         <div id="medals-content" class="medals-progress-container"></div>
         <button id="btn-medals-back" class="btn-onest" type="button">Atrás</button>
       </section>

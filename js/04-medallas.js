@@ -396,3 +396,35 @@ function renderMedalsScreen() {
   });
 }
 
+// --- Desplegable con la jerarquía de medallas (de Diamante a Cobre) ---
+(function setupMedalsInfo() {
+  const btn = document.getElementById("btn-medals-info");
+  const popover = document.getElementById("medals-info-popover");
+  if (!btn || !popover) return;
+
+  [...MEDAL_TIERS].reverse().forEach(tier => {
+    const row = document.createElement("div");
+    row.className = "medals-info-row";
+    const img = document.createElement("img");
+    img.src = tier.image;
+    img.alt = "";
+    const name = document.createElement("span");
+    name.textContent = tier.label;
+    row.append(img, name);
+    popover.appendChild(row);
+  });
+
+  const setOpen = open => {
+    popover.classList.toggle("hidden", !open);
+    btn.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    if (open) popover.scrollTop = 0;
+  };
+
+  btn.addEventListener("click", () => setOpen(popover.classList.contains("hidden")));
+
+  // Cualquier toque fuera del desplegable (y del propio botón) lo pliega.
+  document.addEventListener("click", e => {
+    if (!popover.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+  });
+})();
